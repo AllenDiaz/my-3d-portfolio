@@ -894,6 +894,75 @@ Validation: promptfoo with an independent \`gemini-2.5-pro\` judge, run out-of-b
     teamSize: 1,
     role: 'Full Stack Developer & AI Engineer',
   },
+
+  // ===============================
+  // SIGNAL DESK - AGENTIC RESEARCH ASSISTANT
+  // ===============================
+  {
+    id: 'signal-desk-research-assistant',
+    title: 'Signal Desk - Agentic Research Assistant',
+    description: 'An agentic research assistant with a visible reasoning trace. Ask a question, watch a planner and a team of Claude researchers work it in parallel, then read the cited report they write together — live, over SSE, with every step on screen. Built on Claude (Sonnet 5 + Opus 4.8) via Vertex AI, FastAPI, and Next.js 16.',
+    longDescription: `An agentic research assistant that makes the reasoning process legible. Instead of a black-box chatbot, you watch a planner decompose your question, a team of researchers work sub-questions in parallel, and a writer synthesize the findings into a cited report — every step streamed to the browser as a typed event.
+
+**How it works (three-agent pipeline):**
+1. **Plan** — an LLM decomposes your question into a handful of independently researchable sub-questions and a report outline.
+2. **Research** — one agent per sub-question runs *in parallel* (\`asyncio.gather\`), each looping over \`web_search\` / \`fetch_url\` tools until it has enough evidence. A failed researcher doesn't take down the run — the report is written with whatever came back, and the UI surfaces the failure honestly.
+3. **Write** — a final agent synthesizes every finding into a cited markdown report, streamed token-by-token back to the browser.
+
+**Key design decisions:**
+• **Visible trace, not a black box** — every planner step, researcher tool call, and writer token is emitted as a typed SSE event and rendered live in a trace tree beside the report.
+• **Model selection matches the job** — Claude Sonnet 5 for the parallel researchers (fast, cheap, run many at once), Claude Opus 4.8 for the planner and writer (quality where it counts). Both via Vertex AI (\`AnthropicVertex\` / \`AsyncAnthropicVertex\`) — no direct Anthropic key, ADC only.
+• **Graceful degradation is a feature** — tool calls will fail and researchers will time out. Every tool call is wrapped in retry-with-backoff; on final failure the orchestrator emits an \`error\` event and the writer produces a partial-but-honest report, rather than crashing the whole run.
+• **Persist the trace as you emit it** — every SSE event is written to Postgres as it streams, so a run survives a disconnect and any report is shareable at a permanent \`/r/{id}\` URL.
+• **Typed contracts end to end** — SSE event types are Pydantic on the API and mirrored TypeScript on the web; no untyped dicts cross the API boundary.
+• **Intentional visual design** — a dark "console" for the live signal (mono type, amber accent) contrasted with a warm "paper" dispatch for the finished report. The split itself narrates the product's thesis: raw signal resolving into synthesized knowledge.
+
+**Try it without any API keys:**
+The UI works against seeded example reports with no LLM/search credentials required — the seed script inserts three example dispatches (including one with a failed research thread, to show the degrade-gracefully path).
+
+**Architecture:**
+Backend: FastAPI (fully async), \`anthropic\` SDK via \`AnthropicVertex\`/\`AsyncAnthropicVertex\`, \`tavily-python\` for web search, \`httpx\` + \`trafilatura\` for fetching, SQLAlchemy 2 (async) + Alembic + Postgres 16, \`sse-starlette\` for the streaming endpoint.
+Frontend: Next.js 16 (App Router) + React 19 + TypeScript, Tailwind v4 (hand-built components, no UI kit), \`react-markdown\`, TanStack Query, native \`EventSource\`.
+Infra: docker-compose, uv (Python), pnpm (JS). Playwright e2e on the web, pytest (fully mocked — no live LLM/DB) on the API.`,
+    technologies: [
+      'FastAPI',
+      'Python 3.12',
+      'Anthropic Claude',
+      'Claude Sonnet 5',
+      'Claude Opus 4.8',
+      'Google Vertex AI',
+      'Tavily',
+      'httpx',
+      'SQLAlchemy 2',
+      'Alembic',
+      'PostgreSQL',
+      'Server-Sent Events',
+      'sse-starlette',
+      'asyncio',
+      'Next.js 16',
+      'React 19',
+      'TypeScript',
+      'Tailwind CSS v4',
+      'TanStack Query',
+      'Playwright',
+      'Docker',
+      'uv',
+      'pnpm',
+    ],
+    categories: ['ai', 'fullstack'],
+    featured: false,
+    thumbnailUrl: '/images/projects/ai-research/home.png',
+    imageUrl: '/images/projects/ai-research/home.png',
+    images: [
+      '/images/projects/ai-research/home.png',
+      '/images/projects/ai-research/dispatch.png',
+    ],
+    githubUrl: 'https://github.com/AllenDiaz/AI-Assistant',
+    liveUrl: 'RESTRICTED',
+    completedDate: '2026-09',
+    teamSize: 1,
+    role: 'Full Stack Developer & AI Engineer',
+  },
 ];
 
 // ===============================
