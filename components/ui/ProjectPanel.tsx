@@ -1,10 +1,11 @@
 'use client';
 
 import { useStore } from '@/store/useStore';
-import { X, ExternalLink, Github, ArrowRight, Star, Lock, FileText } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ExternalLink, Github, ArrowRight, Star, Lock, FileText } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import ModalShell from './ModalShell';
 
 export default function ProjectPanel() {
   const { 
@@ -38,28 +39,15 @@ export default function ProjectPanel() {
   };
 
   return (
-    <AnimatePresence>
-      {showProjectPanel && activeProject && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 dark:bg-black/70 backdrop-blur-sm z-40 transition-colors"
-            onClick={handleClose}
-          />
-
-          {/* Panel */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[90vw] max-w-2xl max-h-[85vh] overflow-y-auto mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="bg-zinc-900 dark:bg-zinc-800 rounded-2xl shadow-2xl border border-zinc-800 dark:border-zinc-700 overflow-hidden transition-colors">
+    <ModalShell
+      isOpen={showProjectPanel && Boolean(activeProject)}
+      onClose={handleClose}
+      maxWidthClass="max-w-2xl"
+      ariaLabel={activeProject ? `${activeProject.title} project details` : 'Project details'}
+      zIndexClass="z-50"
+    >
+      {activeProject && (
+        <div className="max-h-[85vh] overflow-y-auto rounded-2xl border border-zinc-700 bg-zinc-900 shadow-2xl">
               {/* Header */}
               <div className="relative h-36 sm:h-48 bg-gradient-to-br from-blue-600 via-purple-600 to-pink-600 overflow-hidden">
                 {/* Background Image */}
@@ -90,13 +78,6 @@ export default function ProjectPanel() {
                   </motion.div>
                 )}
                 
-                <button
-                  onClick={handleClose}
-                  className="absolute top-4 right-4 p-2 rounded-full bg-black/50 hover:bg-black/70 transition-colors backdrop-blur-sm z-20 cursor-pointer border border-white/20"
-                  aria-label="Close project panel"
-                >
-                  <X className="w-5 h-5 text-white" />
-                </button>
                 <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-8 z-10">
                   <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
                     {activeProject.title}
@@ -134,11 +115,22 @@ export default function ProjectPanel() {
                   {activeProject.description}
                 </p>
                 
-                {/* Long Description if available */}
-                {activeProject.longDescription && (
-                  <p className="text-gray-400 dark:text-gray-300 text-sm leading-relaxed mb-4 sm:mb-6 transition-colors line-clamp-3">
-                    {activeProject.longDescription}
-                  </p>
+                {activeProject.caseStudy?.outcomes && (
+                  <dl className="mb-6 grid grid-cols-3 gap-3">
+                    {activeProject.caseStudy.outcomes.slice(0, 3).map((outcome) => (
+                      <div key={`${outcome.value}-${outcome.label}`} className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                        <dd className="font-mono text-lg font-semibold text-teal-200">{outcome.value}</dd>
+                        <dt className="mt-1 text-xs leading-4 text-slate-500">{outcome.label}</dt>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                {activeProject.caseStudy?.problem && (
+                  <div className="mb-6">
+                    <h3 className="text-sm font-semibold text-white">The problem</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-400">{activeProject.caseStudy.problem}</p>
+                  </div>
                 )}
 
                 {/* Project Metadata */}
@@ -231,43 +223,30 @@ export default function ProjectPanel() {
                   )}
                 </div>
 
-                {/* Additional Info */}
-                <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-zinc-800 dark:border-zinc-700 transition-colors hidden sm:block">
-                  <h3 className="text-white font-semibold mb-3 text-sm sm:text-base">Key Features</h3>
-                  <ul className="space-y-2 text-gray-400 dark:text-gray-300">
-                    <li className="flex items-start">
-                      <span className="text-blue-500 mr-2">•</span>
-                      <span>Modern and responsive design</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-blue-500 mr-2">•</span>
-                      <span>Optimized performance</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-blue-500 mr-2">•</span>
-                      <span>Clean and maintainable code</span>
-                    </li>
-                  </ul>
+                <div className="mt-6 flex flex-col gap-3 border-t border-zinc-800 pt-6 sm:flex-row">
+                  <motion.button
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      const projectId = activeProject.id;
+                      handleClose();
+                      setTimeout(() => router.push(`/projects/${projectId}`), 300);
+                    }}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-300 px-5 py-3 font-semibold text-[#04120f] transition-colors hover:bg-teal-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+                  >
+                    Read full case study
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </motion.button>
+                  <button
+                    type="button"
+                    onClick={handleViewAllProjects}
+                    className="button-secondary flex-1"
+                  >
+                    Browse all projects
+                  </button>
                 </div>
-
-                {/* View All Projects Button */}
-                <motion.button
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={handleViewAllProjects}
-                  className="mt-4 sm:mt-6 w-full flex items-center justify-center gap-2 px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white rounded-xl transition-all font-semibold group shadow-lg hover:shadow-xl text-sm sm:text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
-                >
-                  <span>View All Projects</span>
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
-                </motion.button>
               </div>
-            </div>
-          </motion.div>
-        </>
+        </div>
       )}
-    </AnimatePresence>
+    </ModalShell>
   );
 }
