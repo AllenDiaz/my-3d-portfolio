@@ -1,392 +1,223 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Github, ExternalLink, Star, Calendar, User, FolderOpen, FileText } from 'lucide-react';
-import { useStore, type Project } from '@/store/useStore';
-import Image from 'next/image';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import RestrictedLinkModal from '@/components/ui/RestrictedLinkModal';
+import { notFound } from 'next/navigation';
+import { ArrowLeft, ArrowUpRight, Calendar, ExternalLink, FileText, FolderOpen, Github, LockKeyhole, User } from 'lucide-react';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import ContactSection from '@/components/home/ContactSection';
+import ProjectGallery from '@/components/projects/ProjectGallery';
+import { getProjectById, projectsData } from '@/data/projects';
 
 interface ProjectDetailPageProps {
-  params: Promise<{
-    slug: string;
-  }>;
+  params: Promise<{ slug: string }>;
 }
 
-export default function ProjectDetailPage({ params }: ProjectDetailPageProps) {
-  const router = useRouter();
-  const { allProjects, showRestrictedLinkModal, restrictedLinkType, setShowRestrictedLinkModal } = useStore();
-  const [project, setProject] = useState<Project | null>(null);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+export function generateStaticParams() {
+  return projectsData.map((project) => ({ slug: project.id }));
+}
 
-  useEffect(() => {
-    params.then((p) => {
-      const foundProject = allProjects.find((proj) => proj.id === p.slug);
-      setProject(foundProject || null);
-    });
-  }, [params, allProjects]);
+export default async function ProjectDetailPage({ params }: ProjectDetailPageProps) {
+  const { slug } = await params;
+  const project = getProjectById(slug);
+  if (!project) notFound();
 
-  const handleLinkClick = (e: React.MouseEvent, url: string | undefined, linkType: 'code' | 'live') => {
-    if (url === 'RESTRICTED') {
-      e.preventDefault();
-      setShowRestrictedLinkModal(true, linkType);
-    }
-  };
-
-  if (!project) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800 text-white flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Project Not Found</h1>
-          <button
-            onClick={() => router.push('/projects')}
-            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
-          >
-            Back to Projects
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const projectImages =
-    project.images ?? (project.thumbnailUrl ? [project.thumbnailUrl] : []);
+  const images = project.images ?? (project.thumbnailUrl ? [project.thumbnailUrl] : []);
+  const publicCode = project.githubUrl && project.githubUrl !== 'RESTRICTED' ? project.githubUrl : null;
+  const publicLive = project.liveUrl && project.liveUrl !== 'RESTRICTED' ? project.liveUrl : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800 text-white">
-      {/* Header */}
-      <motion.header
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="sticky top-0 z-30 backdrop-blur-md bg-zinc-900/80 border-b border-zinc-800"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between gap-4">
-          <button
-            onClick={() => router.push('/projects')}
-            className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Back to Projects
-          </button>
-          {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-2 text-sm text-gray-500 min-w-0">
-            <Link href="/" className="hover:text-white transition-colors">
-              Home
-            </Link>
-            <span>/</span>
-            <Link href="/projects" className="hover:text-white transition-colors">
-              Projects
-            </Link>
-            <span>/</span>
-            <span className="text-gray-300 truncate">{project.title}</span>
-          </nav>
-        </div>
-      </motion.header>
+    <main className="min-h-screen bg-[#070b12]">
+      <Navbar />
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Project Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-12"
-        >
-          <div className="flex items-start justify-between mb-6">
-            <div className="flex-1">
-              <div className="flex items-center gap-4 mb-4">
-                <h1 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                  {project.title}
-                </h1>
-                {project.featured && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full shadow-lg">
-                    <Star className="w-4 h-4 text-white fill-white" />
-                    <span className="text-xs font-bold text-white uppercase tracking-wide">
-                      Featured
-                    </span>
-                  </div>
-                )}
-              </div>
-              <p className="text-xl text-gray-300 mb-6">
-                {project.description}
-              </p>
+      <article>
+        <header className="border-b border-white/10 pb-12 pt-28 sm:pt-32">
+          <div className="site-container">
+            <nav aria-label="Breadcrumb" className="mb-10 flex items-center gap-2 text-sm text-slate-500">
+              <Link href="/projects" className="inline-flex min-h-11 items-center gap-2 hover:text-white">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Projects
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="truncate text-slate-400">{project.title}</span>
+            </nav>
 
-              {/* Metadata */}
-              <div className="flex flex-wrap gap-6 text-sm text-gray-400">
-                {project.categories && project.categories.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <FolderOpen className="w-4 h-4" />
-                    <div className="flex gap-2">
-                      {project.categories.map(cat => (
-                        <span key={cat} className="capitalize">{cat}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {project.completedDate && (
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4" />
-                    <span>{project.completedDate}</span>
-                  </div>
-                )}
-                {project.role && (
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4" />
-                    <span>{project.role}</span>
-                  </div>
-                )}
-              </div>
+            <p className="eyebrow">{project.showcaseRank ? `Selected case study · 0${project.showcaseRank}` : 'Project case study'}</p>
+            <h1 className="mt-5 max-w-5xl text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-6xl">
+              {project.title}
+            </h1>
+            <p className="mt-6 max-w-3xl text-lg leading-8 text-slate-300">{project.summary ?? project.description}</p>
+
+            <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
+              {project.role && <span className="inline-flex items-center gap-2"><User className="h-4 w-4 text-teal-300" aria-hidden="true" />{project.role}</span>}
+              {project.completedDate && <span className="inline-flex items-center gap-2"><Calendar className="h-4 w-4 text-teal-300" aria-hidden="true" />{project.completedDate}</span>}
+              <span className="inline-flex items-center gap-2 capitalize"><FolderOpen className="h-4 w-4 text-teal-300" aria-hidden="true" />{project.categories.join(' · ')}</span>
             </div>
-          </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-wrap gap-4">
-            {project.githubUrl && (
-              <a
-                href={project.githubUrl === 'RESTRICTED' ? '#' : project.githubUrl}
-                target={project.githubUrl === 'RESTRICTED' ? undefined : '_blank'}
-                rel={project.githubUrl === 'RESTRICTED' ? undefined : 'noopener noreferrer'}
-                onClick={(e) => handleLinkClick(e, project.githubUrl, 'code')}
-                className="flex items-center gap-2 px-6 py-3 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg transition-colors font-medium"
-              >
-                <Github className="w-5 h-5" />
-                {project.githubUrl === 'RESTRICTED' ? 'View Code (Restricted)' : 'View Code'}
-              </a>
-            )}
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl === 'RESTRICTED' ? '#' : project.liveUrl}
-                target={project.liveUrl === 'RESTRICTED' ? undefined : '_blank'}
-                rel={project.liveUrl === 'RESTRICTED' ? undefined : 'noopener noreferrer'}
-                onClick={(e) => handleLinkClick(e, project.liveUrl, 'live')}
-                className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium"
-              >
-                <ExternalLink className="w-5 h-5" />
-                {project.liveUrl === 'RESTRICTED' ? 'Live Demo (Restricted)' : 'Live Demo'}
-              </a>
-            )}
-            {project.publicationUrl && (
-              <a
-                href={project.publicationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors font-medium"
-              >
-                <FileText className="w-5 h-5" />
-                View Publication (IEEE)
-              </a>
+            {(publicCode || publicLive || project.publicationUrl) && (
+              <div className="mt-8 flex flex-wrap gap-3">
+                {publicLive && (
+                  <a href={publicLive} target="_blank" rel="noopener noreferrer" className="button-primary">
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" /> View live project
+                  </a>
+                )}
+                {publicCode && (
+                  <a href={publicCode} target="_blank" rel="noopener noreferrer" className="button-secondary">
+                    <Github className="h-4 w-4" aria-hidden="true" /> View source
+                  </a>
+                )}
+                {project.publicationUrl && (
+                  <a href={project.publicationUrl} target="_blank" rel="noopener noreferrer" className="button-secondary">
+                    <FileText className="h-4 w-4" aria-hidden="true" /> IEEE publication
+                  </a>
+                )}
+              </div>
             )}
           </div>
-        </motion.div>
+        </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="lg:col-span-2 space-y-8"
-          >
-            {/* Image Gallery */}
-            {projectImages.length > 0 && (
-              <div className="space-y-4">
-                <div className="relative aspect-video rounded-xl overflow-hidden bg-zinc-800 border border-zinc-700">
-                  <Image
-                    src={projectImages[currentImageIndex]}
-                    alt={`${project.title} screenshot ${currentImageIndex + 1}`}
-                    fill
-                    className="object-contain"
-                  />
-                  {projectImages.length > 1 && (
-                    <span className="absolute bottom-3 right-3 px-3 py-1 bg-black/70 backdrop-blur-sm rounded-full text-xs text-gray-300">
-                      {currentImageIndex + 1} / {projectImages.length}
-                    </span>
-                  )}
+        <div className="site-container py-12 sm:py-16">
+          {project.caseStudy && (
+            <dl className="mb-10 grid gap-3 sm:grid-cols-3">
+              {project.caseStudy.outcomes.map((outcome) => (
+                <div key={`${outcome.value}-${outcome.label}`} className="surface-card p-6">
+                  <dd className="font-mono text-3xl font-semibold tracking-tight text-teal-100">{outcome.value}</dd>
+                  <dt className="mt-2 text-sm text-slate-400">{outcome.label}</dt>
                 </div>
-                {projectImages.length > 1 && (
-                  <div className="flex gap-2 overflow-x-auto pb-2">
-                    {projectImages.map((img, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setCurrentImageIndex(idx)}
-                        className={`relative flex-shrink-0 w-24 h-16 rounded-lg overflow-hidden border-2 transition-all ${
-                          currentImageIndex === idx
-                            ? 'border-blue-500 scale-105'
-                            : 'border-zinc-700 hover:border-zinc-600'
-                        }`}
-                      >
-                        <Image
-                          src={img}
-                          alt={`Thumbnail ${idx + 1}`}
-                          fill
-                          className="object-cover"
-                        />
-                      </button>
-                    ))}
+              ))}
+            </dl>
+          )}
+
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] xl:gap-14">
+            <div className="min-w-0 space-y-10">
+              <ProjectGallery key={project.id} title={project.title} images={images} />
+
+              {project.caseStudy ? (
+                <>
+                  <CaseStudySection title="The problem">
+                    <p className="leading-8 text-slate-300">{project.caseStudy.problem}</p>
+                  </CaseStudySection>
+                  <CaseStudySection title="My contribution">
+                    <BulletList items={project.caseStudy.contribution} />
+                  </CaseStudySection>
+                  <CaseStudySection title="Architecture and key decisions">
+                    <BulletList items={project.caseStudy.architecture} />
+                  </CaseStudySection>
+                  {project.caseStudy.confidentiality && (
+                    <aside className="rounded-2xl border border-amber-200/15 bg-amber-100/[0.035] p-6">
+                      <LockKeyhole className="h-5 w-5 text-amber-200" aria-hidden="true" />
+                      <h2 className="mt-4 text-lg font-semibold text-white">About the confidential work</h2>
+                      <p className="mt-3 text-sm leading-7 text-slate-400">{project.caseStudy.confidentiality}</p>
+                    </aside>
+                  )}
+                </>
+              ) : (
+                project.longDescription && (
+                  <CaseStudySection title="About this project">
+                    <LongDescription text={project.longDescription} />
+                  </CaseStudySection>
+                )
+              )}
+            </div>
+
+            <aside className="space-y-5 lg:sticky lg:top-28 lg:self-start">
+              <section className="surface-card p-6">
+                <h2 className="text-lg font-semibold text-white">Core technologies</h2>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {project.technologies.map((tech) => <span key={tech} className="chip">{tech}</span>)}
+                </div>
+              </section>
+              <section className="surface-card p-6">
+                <h2 className="text-lg font-semibold text-white">Project details</h2>
+                <dl className="mt-5 space-y-4 text-sm">
+                  <div>
+                    <dt className="text-slate-500">Role</dt>
+                    <dd className="mt-1 leading-6 text-slate-300">{project.role ?? 'Full-stack development'}</dd>
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* Long Description */}
-            {project.longDescription && (
-              <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-8">
-                <h2 className="text-2xl font-bold mb-4">About This Project</h2>
-                <LongDescription text={project.longDescription} />
-              </div>
-            )}
-          </motion.div>
-
-          {/* Sidebar */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="space-y-6"
-          >
-            {/* Technologies */}
-            <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-6">
-              <h3 className="text-xl font-bold mb-4">Technologies Used</h3>
-              <div className="flex flex-wrap gap-2">
-                {project.technologies.map((tech) => (
-                  <span
-                    key={tech}
-                    className="px-3 py-1.5 bg-zinc-700/50 text-sm text-gray-300 rounded-lg hover:bg-zinc-700 transition-colors"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Project Info */}
-            <div className="bg-zinc-800/50 border border-zinc-700 rounded-xl p-6">
-              <h3 className="text-xl font-bold mb-4">Project Info</h3>
-              <dl className="space-y-3 text-sm">
-                {project.teamSize && (
-                  <>
-                    <dt className="text-gray-500">Team Size</dt>
-                    <dd className="text-gray-300 font-medium">
-                      {project.teamSize} {project.teamSize === 1 ? 'person' : 'people'}
-                    </dd>
-                  </>
-                )}
-                {project.completedDate && (
-                  <>
-                    <dt className="text-gray-500">Completed Date</dt>
-                    <dd className="text-gray-300 font-medium">{project.completedDate}</dd>
-                  </>
-                )}
-                {project.categories && project.categories.length > 0 && (
-                  <>
-                    <dt className="text-gray-500">Categories</dt>
-                    <dd className="text-gray-300 font-medium">
-                      <div className="flex flex-wrap gap-2">
-                        {project.categories.map(cat => (
-                          <span key={cat} className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded capitalize text-xs">
-                            {cat}
-                          </span>
-                        ))}
-                      </div>
-                    </dd>
-                  </>
-                )}
-              </dl>
-            </div>
-          </motion.div>
+                  {project.teamSize && (
+                    <div>
+                      <dt className="text-slate-500">Team size</dt>
+                      <dd className="mt-1 text-slate-300">{project.teamSize} {project.teamSize === 1 ? 'person' : 'people'}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt className="text-slate-500">Completed</dt>
+                    <dd className="mt-1 text-slate-300">{project.completedDate ?? 'Ongoing'}</dd>
+                  </div>
+                </dl>
+              </section>
+              <Link href="/projects" className="button-ghost w-full text-teal-200">
+                Browse more projects
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </aside>
+          </div>
         </div>
-      </main>
+      </article>
 
-      {/* Restricted Link Modal */}
-      <RestrictedLinkModal
-        isOpen={showRestrictedLinkModal}
-        onClose={() => setShowRestrictedLinkModal(false)}
-        linkType={restrictedLinkType || 'code'}
-        projectId={project?.id}
-      />
-    </div>
+      <ContactSection />
+      <Footer />
+    </main>
   );
 }
 
-/** Render inline **bold** markdown within a line of text. */
+function CaseStudySection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-white/10 pt-8">
+      <h2 className="text-2xl font-semibold tracking-tight text-white">{title}</h2>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="space-y-4">
+      {items.map((item) => (
+        <li key={item} className="flex gap-3 leading-7 text-slate-300">
+          <span className="mt-3 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-300" aria-hidden="true" />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function InlineBold({ text }: { text: string }) {
   const parts = text.split(/(\*\*.*?\*\*)/g);
-  return (
-    <>
-      {parts.map((part, idx) =>
-        part.startsWith('**') && part.endsWith('**') ? (
-          <strong key={idx} className="font-semibold text-white">
-            {part.slice(2, -2)}
-          </strong>
-        ) : (
-          <span key={idx}>{part}</span>
-        )
-      )}
-    </>
+  return parts.map((part, index) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={index} className="font-semibold text-white">{part.slice(2, -2)}</strong>
+      : <span key={index}>{part}</span>
   );
 }
 
-/**
- * Structured renderer for longDescription: full-bold lines become section
- * headings, consecutive "•" lines become bullet lists, everything else is a
- * paragraph — instead of dumping the whole thing as flat paragraphs.
- */
 function LongDescription({ text }: { text: string }) {
-  const lines = text.split('\n');
-  const blocks: React.ReactNode[] = [];
+  const blocks: ReactNode[] = [];
   let bullets: string[] = [];
 
   const flushBullets = (key: string) => {
     if (bullets.length === 0) return;
-    const items = bullets;
+    blocks.push(<BulletList key={key} items={[...bullets]} />);
     bullets = [];
-    blocks.push(
-      <ul key={key} className="space-y-2">
-        {items.map((item, idx) => (
-          <li key={idx} className="flex gap-3 text-gray-300 leading-relaxed">
-            <span className="text-blue-400 mt-0.5 flex-shrink-0">▹</span>
-            <span>
-              <InlineBold text={item} />
-            </span>
-          </li>
-        ))}
-      </ul>
-    );
   };
 
-  lines.forEach((rawLine, idx) => {
+  text.split('\n').forEach((rawLine, index) => {
     const line = rawLine.trim();
     if (!line) return;
-
     if (line.startsWith('•')) {
       bullets.push(line.slice(1).trim());
       return;
     }
 
-    flushBullets(`ul-${idx}`);
-
-    const headingMatch = line.match(/^\*\*(.+?):?\*\*$/);
-    if (headingMatch) {
-      blocks.push(
-        <h3
-          key={`h-${idx}`}
-          className="text-lg font-bold text-white pt-2 first:pt-0"
-        >
-          {headingMatch[1].replace(/:$/, '')}
-        </h3>
-      );
-      return;
+    flushBullets(`list-${index}`);
+    const heading = line.match(/^\*\*(.+?):?\*\*$/);
+    if (heading) {
+      blocks.push(<h3 key={`heading-${index}`} className="pt-3 text-lg font-semibold text-white">{heading[1].replace(/:$/, '')}</h3>);
+    } else {
+      blocks.push(<p key={`paragraph-${index}`} className="leading-7 text-slate-300"><InlineBold text={line} /></p>);
     }
-
-    blocks.push(
-      <p key={`p-${idx}`} className="text-gray-300 leading-relaxed">
-        <InlineBold text={line} />
-      </p>
-    );
   });
+  flushBullets('list-final');
 
-  flushBullets('ul-final');
-
-  return <div className="space-y-4">{blocks}</div>;
+  return <div className="space-y-5">{blocks}</div>;
 }

@@ -4,14 +4,30 @@
  * Organized by category with featured projects highlighted
  */
 
+export interface ProjectOutcome {
+  value: string;
+  label: string;
+}
+
+export interface ProjectCaseStudy {
+  problem: string;
+  contribution: string[];
+  architecture: string[];
+  outcomes: ProjectOutcome[];
+  confidentiality?: string;
+}
+
 export interface Project {
   id: string;
   title: string;
   description: string;
+  summary?: string;
   longDescription?: string;
   technologies: string[];
   categories: ('web' | 'mobile' | 'ai' | 'fullstack' | 'data' | 'other')[];
   featured: boolean;
+  showcaseRank?: number;
+  caseStudy?: ProjectCaseStudy;
   imageUrl?: string;
   thumbnailUrl?: string;
   /** Gallery screenshots shown on the project detail page. */
@@ -33,6 +49,29 @@ export const projectsData: Project[] = [
     id: 'dora-invoice-processor',
     title: 'Document Recognition Assistant (DORA)',
     description: 'Enterprise LLM document-extraction platform: a Gemini 2.0 (Vertex AI) pipeline that parses PDF/image invoices into 15+ structured fields with per-field confidence scoring and validation. Processes 10,000+ invoices monthly at 95%+ accuracy — my production AI-engineering work.',
+    summary: 'Production invoice extraction that turns PDFs and images into validated structured data, reducing manual entry for a high-volume finance workflow.',
+    showcaseRank: 1,
+    caseStudy: {
+      problem: 'High-volume invoice processing required manual data entry and validation across PDF and image documents, creating a slow and repetitive finance workflow.',
+      contribution: [
+        'Architected and built the full-stack document analyzer and reviewer end to end.',
+        'Developed the Gemini extraction pipeline with per-field confidence scoring and validation.',
+        'Built the Next.js review experience and FastAPI services, then deployed the system on GCP with Docker and GKE.',
+        'Migrated the data layer from BigQuery to Cloud SQL PostgreSQL while maintaining service availability.',
+      ],
+      architecture: [
+        'Next.js and PDF.js split-screen review interface with confidence-aware validation.',
+        'FastAPI, SQLAlchemy, PostgreSQL, and Cloud Storage for document and workflow services.',
+        'Vertex AI Gemini for structured extraction, with Microsoft Graph and SharePoint integration.',
+        'Docker, GKE, Helm, and GitHub Actions for deployment and operations.',
+      ],
+      outcomes: [
+        { value: '10,000+', label: 'invoices processed monthly' },
+        { value: '95%+', label: 'field extraction accuracy' },
+        { value: '70%', label: 'reduction in manual data entry' },
+      ],
+      confidentiality: 'Enterprise project for Albertsons Philtech. Source code and the live internal system are confidential; this case study focuses on architecture, contribution, and verified outcomes.',
+    },
     longDescription: `Enterprise AI-powered invoice processing platform that automates document extraction, validation, and export workflows. Successfully processes 10,000+ invoices monthly with 95%+ accuracy using Google Cloud AI (Gemini 2.0).
 
 **Key Achievements:**
@@ -179,6 +218,26 @@ Next.js frontend (chat UI + admin dashboard) streams \`POST /api/chat/stream\` (
     id: 'albertsons-ccai-voicebot',
     title: 'Contact Center AI Voicebot (Albertsons)',
     description: "Enterprise conversational AI voice bots for Albertsons' Contact Center, built with Google Cloud CCAI and serving 2,200+ stores. Turned rigid rule-based IVR workflows into natural, conversational AI, backed by APIs and backend services that power the voice automation platform. Production work with the AI Team (INCITE).",
+    summary: 'Conversational contact-center automation that replaces rigid phone menus with intent-driven voice experiences across a large retail footprint.',
+    showcaseRank: 2,
+    caseStudy: {
+      problem: 'Rule-based IVR menus made contact-center interactions rigid and difficult to navigate, while the automation platform needed to support a large retail operation.',
+      contribution: [
+        'Designed and developed APIs and backend services for the voice automation platform as part of the AI Team (INCITE).',
+        'Helped migrate rule-based call workflows into intent-driven conversational experiences with Dialogflow CX.',
+        'Used LLM-assisted design, implementation, debugging, and documentation workflows to accelerate delivery.',
+      ],
+      architecture: [
+        'Google Cloud Contact Center AI and Dialogflow CX for intents, flows, and conversational state.',
+        'Backend APIs and services connect conversational workflows with enterprise systems.',
+        'Escalation paths preserve a route to human agents when automation cannot resolve a request.',
+      ],
+      outcomes: [
+        { value: '2,200+', label: 'retail stores supported' },
+        { value: 'IVR → AI', label: 'rule-based flows modernized' },
+      ],
+      confidentiality: 'Production enterprise work delivered with the AI Team (INCITE). Source code, live systems, and implementation details beyond this overview are confidential.',
+    },
     longDescription: `Production conversational-AI voice bots built for Albertsons' Contact Center on Google Cloud's Contact Center AI (CCAI) platform, serving 2,200+ retail stores. This is enterprise work delivered with the AI Team (INCITE — Innovation & Continuous Improvement Team), replacing brittle rule-based phone workflows with natural, intent-driven conversational experiences.
 
 **What it does:**
@@ -220,7 +279,6 @@ Next.js frontend (chat UI + admin dashboard) streams \`POST /api/chat/stream\` (
     githubUrl: 'RESTRICTED',
     liveUrl: 'RESTRICTED',
     completedDate: '2026-04',
-    teamSize: 1,
     role: 'AI Engineer / Full Stack Developer',
   },
 
@@ -231,6 +289,27 @@ Next.js frontend (chat UI + admin dashboard) streams \`POST /api/chat/stream\` (
     id: 'promptfit-prompt-tuner',
     title: 'PromptFit - Model-Aware Prompt Tuner',
     description: 'Write one prompt, tune it for any model, and see exactly why it got better. PromptFit rewrites a prompt to match the prompting conventions of the model you ship to — Claude Opus, ChatGPT/GPT, Gemini, or Azure OpenAI — and names every rule it applied. One fixed engine (Gemini 2.5 Flash on Vertex AI) does the rewriting; the target you pick only selects which conventions get applied.',
+    summary: 'An inspectable prompt-tuning tool that rewrites for a target model, explains every applied rule, and exposes the trade-offs in its evaluation design.',
+    showcaseRank: 3,
+    caseStudy: {
+      problem: 'A prompt that works well for one model can underperform on another, while most rewrite tools hide the conventions and reasoning behind their output.',
+      contribution: [
+        'Designed and built the stateless FastAPI and Next.js product end to end.',
+        'Implemented model-specific rulebooks, a LangGraph rewrite node, word-level diffs, and explicit rule explanations.',
+        'Added an out-of-band promptfoo evaluation setup and documented the limits of using one engine for rewriting and previewing.',
+      ],
+      architecture: [
+        'A fixed Gemini 2.5 Flash engine performs every rewrite; target providers select rulebooks rather than live provider connections.',
+        'Plain Python rulebooks keep model conventions readable and make additional targets inexpensive to add.',
+        'A stateless API avoids databases and prompt persistence; the UI presents diffs, rule chips, and optional side-by-side previews.',
+        'Promptfoo provides independent offline A/B evaluation outside the product path.',
+      ],
+      outcomes: [
+        { value: '4 targets', label: 'model-specific rulebooks' },
+        { value: '0', label: 'prompts persisted by design' },
+        { value: 'Public', label: 'source and evaluation config' },
+      ],
+    },
     longDescription: `A stateless, single-shot prompt-optimization tool. "Good prompt" isn't universal — it's model-specific. What makes Claude Opus reliable (XML-tagged structure, an explicit role, a "think before answering" nudge) isn't what makes GPT reliable (system-role weighting, Markdown, few-shot examples), and neither matches what Gemini rewards (front-loaded instructions, the question placed right before generation). PromptFit turns that trial-and-error into a repeatable, inspectable step.
 
 **What it does:**
@@ -529,116 +608,45 @@ IEEE Publication: https://ieeexplore.ieee.org/document/10668022
   {
     id: '3d-interactive-portfolio',
     title: '3D Interactive Portfolio with React Three Fiber',
-    description: 'Immersive 3D portfolio experience built with Next.js 15, React Three Fiber, and advanced WebGL techniques. Features cinematic camera animations, real-time reflections, custom GLSL shaders, particle systems, and performance optimization for 60 FPS across all devices.',
-    longDescription: `A cutting-edge, fully interactive 3D portfolio showcasing modern web technologies and advanced 3D graphics programming. Built with Next.js 15, React Three Fiber, and Three.js, featuring professional-grade visual effects and optimized performance.
+    description: 'Recruiter-first AI and full-stack portfolio pairing outcome-led case studies with a procedural React Three Fiber office. Includes a poster-first cinematic preview, adaptive rendering tiers, a three-stop tour, and keyboard-friendly access to all important content.',
+    longDescription: `A recruiter-first engineering portfolio that combines outcome-led case studies with an optional procedural 3D office. Built with Next.js 16, React 19, TypeScript, React Three Fiber, and Three.js.
 
-**Immersive 3D Experience:**
-• Cinematic Camera Introduction - GSAP-powered 3-phase animation (aerial view → zoom → settle) with camera shake
-• Interactive 3D Office Environment - Fully explorable workspace with realistic materials and lighting
-• Real-Time Reflections - MeshReflectorMaterial with 512x512 resolution and depth-based falloff
-• Dynamic Lighting System - Toggleable desk lamp with ambient, directional, and spotlight sources
-• Particle System - 300 floating particles with realistic physics and organic movement
+**Portfolio Experience:**
+• Server-rendered project index and statically generated case-study pages
+• Structured problem, contribution, architecture, and outcome sections for selected AI and full-stack work
+• Cinematic homepage preview that starts from a lightweight poster and enables live 3D only on capable desktop devices
+• Dedicated interactive office with a three-stop tour, free exploration, and a keyboard-friendly content directory
+• Immediate content opening while camera flights run in the background
 
-**Advanced Visual Effects:**
-• Post-Processing Pipeline - Bloom, SSAO, Depth of Field, Vignette, and Chromatic Aberration
-• Custom GLSL Shaders - Holographic display with animated grid patterns and scan line effects
-• PBR Materials - Physically-based rendering with high metalness (0.9-0.95) and environment reflections
-• Binary Shader Walls - Matrix-style animated binary code with custom fragment shaders
-• Dynamic Screen Content - Canvas-based procedural textures with project information
+**Procedural 3D Engineering:**
+• Office, furniture, characters, robots, and desk objects built from Three.js primitives
+• Canvas-generated monitor textures with tier-controlled live terminal updates
+• Custom GLSL binary walls, reflective flooring, dynamic lighting, and cinematic camera movement
+• Preview and interactive scene modes share the same procedural scene composition
+• No external 3D model files
 
-**Interactive Elements:**
-• Clickable Project Monitors - Three interactive displays showing featured projects
-• Interactive Desk Objects - 5 desk items (keyboard, mouse, tablet, coffee mug, phone) with hover effects
-• Animated Character - 3D character model with smooth animations and interactions
-• Ambient Sound System - Multi-layered audio with Web Audio API (sine waves, LFO modulation, white noise)
-• Theme Toggle - Dark/light mode with smooth transitions and system preference detection
+**Accessibility and Resilience:**
+• Focus-managed shared dialogs with keyboard trapping, Escape handling, focus restoration, and scroll locking
+• Reduced-motion support for camera and interface movement
+• Muted-by-default procedural audio that initializes only after explicit unmute
+• Office directory and project links remain available when WebGL cannot render
+• Semantic server-rendered content for visitors who prefer conventional pages
 
-**Performance Optimization:**
-• Adaptive Device Pixel Ratio - Automatically adjusts quality based on device capabilities
-• Real-Time FPS Monitoring - Performance optimizer that maintains 60 FPS across devices
-• Event Throttling - Optimized event handlers to prevent performance degradation
-• Lazy Loading - Dynamic imports for 3D components with Next.js dynamic loading
-• LOD System - Level of detail management for complex geometries
+**Performance Architecture:**
+• High, medium, and low quality tiers control DPR, shadows, reflections, particles, post-processing, and screen redraw rates
+• Robot counts scale from five on high to three on medium and two on low; low-tier robots remain static
+• Homepage rendering pauses when offscreen or when the document is hidden
+• Adaptive runtime quality reduction and explicit canvas texture disposal
+• Dynamic client-only loading isolates Three.js from server rendering
 
 **Technical Architecture:**
-• React Three Fiber - Declarative 3D rendering with React components
-• Three.js Core - Advanced WebGL rendering and shader programming
-• Zustand State Management - Global state for UI interactions and project data
-• Framer Motion - Smooth UI animations and transitions
-• GSAP - Professional-grade camera animations and timeline control
-• @react-three/drei - Utility components (OrbitControls, Environment, MeshReflectorMaterial)
-• @react-three/postprocessing - Post-processing effects pipeline
-
-**Component Architecture:**
-• Scene3D.tsx - Canvas wrapper with performance optimization and adaptive DPR
-• MainScene.tsx - Scene composition integrating all 3D elements
-• SceneSetup.tsx - Camera controls, multi-light setup, and environment configuration
-• PerformanceOptimizer.tsx - Real-time performance monitoring and quality adjustment
-• PostProcessing.tsx - Visual effects pipeline with bloom, SSAO, and DOF
-• CinematicCamera.tsx - GSAP-powered camera animation sequences
-• HolographicDisplay.tsx - Custom shader-based holographic element
-• FloatingParticles.tsx - Particle system with physics simulation
-• AmbientSound.tsx - Web Audio API sound system with multiple layers
-• Computer.tsx - Interactive monitors with dynamic canvas textures
-• DeskLamp.tsx - Toggleable lighting with realistic shadows
-• OfficeRoom.tsx - Complete office environment with reflective surfaces
-• BinaryWall.tsx - Animated shader walls with Matrix-style effects
-
-**Key Features Showcase:**
-• Multi-Category Project System - Projects can have multiple categories (fullstack + ai, web + fullstack)
-• IEEE Publication Integration - Academic publication links with green badge indicators
-• Restricted Content System - Modal system for restricted GitHub repos and live demos
-• Responsive Design - Mobile-first approach with adaptive layouts
-• Image Galleries - Multi-image support for project showcases
-• Real-Time Search & Filtering - Advanced project filtering by category and search terms
-• Project Detail Pages - Dynamic routes with comprehensive project information
-• About Section - Education, experience timeline, and skills showcase with modals
-
-**Development Excellence:**
-• 100% TypeScript - Full type safety across all components
-• Modular Architecture - Clean separation of concerns with reusable components
-• Custom Hooks - useStore for global state, useFrame for animations
-• Performance Monitoring - Built-in FPS counter and quality adjustment
-• Comprehensive Documentation - Detailed README files and code comments
-• Zero Lint Errors - ESLint configuration with strict rules
-• Modern React Patterns - Server components, client components, and async data
-
-**Visual Quality:**
-• Professional Cinematic Quality - Film-grade post-processing effects
-• Photorealistic Materials - PBR workflow with proper metalness and roughness
-• Living Atmosphere - Particle system creates depth and realism
-• Smooth Animations - 60 FPS maintained across all interactions
-• Multi-Sensory Experience - Audio-visual immersion with ambient soundscape
-
-**Browser Technologies:**
-• WebGL 2.0 - Advanced 3D graphics rendering
-• Web Audio API - Real-time audio synthesis and effects
-• Canvas API - Procedural texture generation
-• WebGL Shaders - Custom GLSL vertex and fragment shaders
-• Performance API - Real-time performance measurement
-• Intersection Observer - Efficient viewport detection
-
-**Project Metrics:**
-• 10 New 3D Components - Advanced interactive elements
-• 5 Enhanced Components - Upgraded existing features
-• 15+ Custom Files - Comprehensive architecture
-• 300+ Particles - Real-time physics simulation
-• 60 FPS Target - Optimized for smooth performance
-• Multi-Platform Support - Desktop, tablet, and mobile responsive
-
-**Learning Outcomes:**
-• Advanced Three.js and React Three Fiber development
-• Custom GLSL shader programming (vertex + fragment)
-• Performance optimization for real-time 3D graphics
-• GSAP animation sequencing and timeline control
-• Web Audio API multi-layer sound synthesis
-• PBR material creation and lighting design
-• Post-processing effects pipeline implementation
-• State management with Zustand
-• Next.js 15 App Router with dynamic imports
-• TypeScript advanced patterns and generics`,
+• Next.js App Router with server components for core content and client components for interaction
+• Zustand connects 3D objects, camera state, project data, and DOM overlays
+• GSAP powers bounded cinematic and guided camera flights
+• Framer Motion provides interface transitions with reduced-motion handling
+• Centralized project data drives showcase ordering, search, filters, metadata, sitemap, and case-study routes`,
     technologies: [
-      'Next.js 15',
+      'Next.js 16',
       'React 19',
       'React Three Fiber',
       'Three.js',
@@ -974,6 +982,12 @@ Infra: docker-compose, uv (Python), pnpm (JS). Playwright e2e on the web, pytest
  */
 export const getFeaturedProjects = (): Project[] => {
   return projectsData.filter(project => project.featured);
+};
+
+export const getShowcaseProjects = (): Project[] => {
+  return projectsData
+    .filter((project) => project.showcaseRank !== undefined)
+    .sort((a, b) => (a.showcaseRank ?? Infinity) - (b.showcaseRank ?? Infinity));
 };
 
 /**

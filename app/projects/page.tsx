@@ -1,92 +1,84 @@
 'use client';
 
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useStore, type Project } from '@/store/useStore';
-import { Github, ExternalLink, Star, Search, Filter, ArrowLeft, FileText } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import RestrictedLinkModal from '@/components/ui/RestrictedLinkModal';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, ExternalLink, FileText, Github, LockKeyhole, Search } from 'lucide-react';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import ContactSection from '@/components/home/ContactSection';
+import { projectsData, type Project } from '@/data/projects';
 
-const categories = ['all', 'web', 'mobile', 'ai', 'fullstack', 'data', 'other'] as const;
-type Category = typeof categories[number];
+const categories = ['all', 'ai', 'fullstack', 'web', 'data'] as const;
+type Category = (typeof categories)[number];
 
 export default function ProjectsPage() {
-  const { 
-    allProjects, 
-    getProjectsByCategory,
-    showRestrictedLinkModal,
-    restrictedLinkType,
-    setShowRestrictedLinkModal 
-  } = useStore();
-  const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState<Category>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const reduceMotion = useReducedMotion();
 
-  const filteredProjects = allProjects.filter((project) => {
-    const matchesCategory = selectedCategory === 'all' || project.categories.includes(selectedCategory);
-    const matchesSearch = project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          project.technologies.some(tech => tech.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesCategory && matchesSearch;
-  });
-
-  const featuredProjects = filteredProjects.filter(p => p.featured);
-  const regularProjects = filteredProjects.filter(p => !p.featured);
+  const filteredProjects = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return projectsData
+      .filter((project) => selectedCategory === 'all' || project.categories.includes(selectedCategory))
+      .filter((project) => {
+        if (!query) return true;
+        return [project.title, project.summary, project.description, ...project.technologies]
+          .filter(Boolean)
+          .some((value) => value!.toLowerCase().includes(query));
+      })
+      .sort((a, b) => {
+        const aRank = a.showcaseRank ?? 100;
+        const bRank = b.showcaseRank ?? 100;
+        if (aRank !== bRank) return aRank - bRank;
+        return (b.completedDate ?? '').localeCompare(a.completedDate ?? '');
+      });
+  }, [searchQuery, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800 text-white">
-      {/* Header */}
-      <motion.header
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        className="sticky top-0 z-30 backdrop-blur-md bg-zinc-900/80 border-b border-zinc-800"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => router.push('/')}
-                className="p-2 hover:bg-zinc-800 rounded-lg transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                  All Projects
-                </h1>
-                <p className="text-gray-400 mt-1">
-                  {filteredProjects.length} {filteredProjects.length === 1 ? 'project' : 'projects'} found
-                </p>
-              </div>
+    <main className="min-h-screen bg-[#070b12]">
+      <Navbar />
+      <header className="border-b border-white/10 pb-10 pt-32">
+        <div className="site-container">
+          <p className="eyebrow">Project archive</p>
+          <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <h1 className="section-heading">Engineering, with the decisions visible.</h1>
+              <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-400">
+                Production AI systems, full-stack products, research, and experiments. Filter by
+                discipline or search the tools and problems involved.
+              </p>
             </div>
+            <p className="font-mono text-sm text-slate-500" aria-live="polite">
+              {filteredProjects.length} of {projectsData.length} projects
+            </p>
           </div>
 
-          {/* Search and Filter */}
-          <div className="flex flex-col sm:flex-row gap-4">
-            {/* Search Bar */}
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <label htmlFor="project-search" className="sr-only">Search projects and technologies</label>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
               <input
-                type="text"
-                placeholder="Search projects, technologies..."
+                id="project-search"
+                type="search"
+                placeholder="Search projects, problems, or technologies…"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 bg-zinc-800 border border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white placeholder-gray-400"
+                onChange={(event) => setSearchQuery(event.target.value)}
+                className="min-h-12 w-full rounded-xl border border-white/10 bg-white/[0.04] pl-11 pr-4 text-sm text-white placeholder:text-slate-600 focus:border-teal-300/40 focus:outline-none"
               />
             </div>
-
-            {/* Category Filter */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-              <Filter className="w-5 h-5 text-gray-400 flex-shrink-0" />
+            <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Filter projects by category">
               {categories.map((category) => (
                 <button
                   key={category}
+                  type="button"
+                  aria-pressed={selectedCategory === category}
                   onClick={() => setSelectedCategory(category)}
-                  className={`px-4 py-2 rounded-lg capitalize whitespace-nowrap transition-all ${
+                  className={`min-h-11 shrink-0 rounded-lg px-4 py-2 font-mono text-xs uppercase tracking-wider transition-colors ${
                     selectedCategory === category
-                      ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg'
-                      : 'bg-zinc-800 text-gray-300 hover:bg-zinc-700'
+                      ? 'bg-teal-300 text-[#04120f]'
+                      : 'border border-white/10 bg-white/[0.035] text-slate-400 hover:text-white'
                   }`}
                 >
                   {category}
@@ -95,239 +87,117 @@ export default function ProjectsPage() {
             </div>
           </div>
         </div>
-      </motion.header>
+      </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Featured Projects */}
-        {featuredProjects.length > 0 && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="mb-16"
-          >
-            <div className="flex items-center gap-3 mb-8">
-              <Star className="w-6 h-6 text-yellow-400 fill-yellow-400" />
-              <h2 className="text-2xl font-bold">Featured Projects</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {featuredProjects.map((project, index) => (
-                <ProjectCard key={project.id} project={project} index={index} featured />
-              ))}
-            </div>
-          </motion.section>
-        )}
-
-        {/* Regular Projects */}
-        {regularProjects.length > 0 && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <h2 className="text-2xl font-bold mb-8">All Projects</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {regularProjects.map((project, index) => (
-                <ProjectCard key={project.id} project={project} index={index} />
-              ))}
-            </div>
-          </motion.section>
-        )}
-
-        {/* No Results */}
-        {filteredProjects.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center py-20"
-          >
-            <div className="w-24 h-24 mx-auto mb-6 bg-zinc-800 rounded-full flex items-center justify-center">
-              <Search className="w-12 h-12 text-gray-400" />
-            </div>
-            <h3 className="text-2xl font-semibold mb-2">No projects found</h3>
-            <p className="text-gray-400 mb-6">
-              Try adjusting your search or filter criteria
-            </p>
+      <section className="site-container py-12 sm:py-16" aria-label="Projects">
+        {filteredProjects.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {filteredProjects.map((project, index) => (
+              <motion.article
+                key={project.id}
+                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.2) }}
+                className="surface-card flex flex-col overflow-hidden"
+              >
+                <ProjectCard project={project} />
+              </motion.article>
+            ))}
+          </div>
+        ) : (
+          <div className="surface-card mx-auto max-w-xl p-10 text-center">
+            <Search className="mx-auto h-8 w-8 text-slate-600" aria-hidden="true" />
+            <h2 className="mt-5 text-xl font-semibold text-white">No projects match those filters</h2>
+            <p className="mt-2 text-sm text-slate-400">Try another technology or reset the category and search.</p>
             <button
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('all');
-              }}
-              className="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+              type="button"
+              onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
+              className="button-secondary mt-6"
             >
-              Reset Filters
+              Reset filters
             </button>
-          </motion.div>
+          </div>
         )}
-      </main>
-      
-      {/* Restricted Link Modal */}
-      <RestrictedLinkModal
-        isOpen={showRestrictedLinkModal}
-        onClose={() => setShowRestrictedLinkModal(false)}
-        linkType={restrictedLinkType || 'code'}
-      />
-    </div>
+      </section>
+
+      <ContactSection />
+      <Footer />
+    </main>
   );
 }
 
-interface ProjectCardProps {
-  project: Project;
-  index: number;
-  featured?: boolean;
-}
-
-function ProjectCard({ project, index, featured = false }: ProjectCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
-  const { setShowRestrictedLinkModal } = useStore();
-  const router = useRouter();
-
-  const handleLinkClick = (e: React.MouseEvent, url: string | undefined, linkType: 'code' | 'live') => {
-    if (url === 'RESTRICTED') {
-      e.preventDefault();
-      setShowRestrictedLinkModal(true, linkType);
-    }
-  };
-
-  const handleCardClick = () => {
-    router.push(`/projects/${project.id}`);
-  };
+function ProjectCard({ project }: { project: Project }) {
+  const publicCode = project.githubUrl && project.githubUrl !== 'RESTRICTED' ? project.githubUrl : null;
+  const publicLive = project.liveUrl && project.liveUrl !== 'RESTRICTED' ? project.liveUrl : null;
+  const primaryOutcome = project.caseStudy?.outcomes[0];
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
-      className={`group relative bg-zinc-800/50 backdrop-blur-sm rounded-xl overflow-hidden border border-zinc-700 hover:border-zinc-600 transition-all duration-300 cursor-pointer ${
-        featured ? 'md:col-span-1' : ''
-      }`}
-    >
-      {/* Featured Badge */}
-      {project.featured && (
-        <div className="absolute top-4 right-4 z-10 flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full shadow-lg">
-          <Star className="w-3 h-3 text-white fill-white" />
-          <span className="text-xs font-bold text-white uppercase tracking-wide">
-            Featured
-          </span>
-        </div>
-      )}
-
-      {/* Image or Gradient Placeholder - Clickable */}
-      <div 
-        onClick={handleCardClick}
-        className={`relative ${featured ? 'h-64' : 'h-48'} bg-gradient-to-br from-blue-600 via-purple-600 to-pink-600 overflow-hidden`}
-      >
-        {project.thumbnailUrl ? (
-          <motion.div
-            animate={{ scale: isHovered ? 1.05 : 1 }}
-            transition={{ duration: 0.4 }}
-            className="relative w-full h-full"
-          >
-            <Image
-              src={project.thumbnailUrl}
-              alt={project.title}
-              fill
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-          </motion.div>
-        ) : (
-          <>
-            <motion.div
-              animate={{ scale: isHovered ? 1.1 : 1 }}
-              transition={{ duration: 0.4 }}
-              className="w-full h-full bg-gradient-to-br from-blue-600/50 via-purple-600/50 to-pink-600/50"
-            />
-            <div className="absolute inset-0 bg-black/20" />
-          </>
+    <>
+      <Link href={`/projects/${project.id}`} className="group relative block h-52 overflow-hidden border-b border-white/10">
+        {project.thumbnailUrl && (
+          <Image
+            src={project.thumbnailUrl}
+            alt={`${project.title} screenshot`}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+            className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+          />
         )}
-      </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0d141f]/80 via-transparent to-transparent" />
+        {project.showcaseRank && (
+          <span className="absolute left-4 top-4 rounded-full border border-teal-200/20 bg-[#07110f]/85 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-teal-100">
+            Selected work
+          </span>
+        )}
+      </Link>
 
-      {/* Content */}
-      <div className="p-6">
-        <h3 
-          onClick={handleCardClick}
-          className="text-xl font-bold mb-2 group-hover:text-blue-400 transition-colors cursor-pointer"
-        >
-          {project.title}
-        </h3>
-        
-        <p className="text-gray-400 text-sm mb-4 line-clamp-2">
-          {project.description}
-        </p>
+      <div className="flex flex-1 flex-col p-6">
+        <Link href={`/projects/${project.id}`} className="group flex items-start justify-between gap-4">
+          <h2 className="text-xl font-semibold leading-7 tracking-tight text-white transition-colors group-hover:text-teal-100">
+            {project.title}
+          </h2>
+          <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 text-slate-600 transition-colors group-hover:text-teal-300" aria-hidden="true" />
+        </Link>
+        <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-400">{project.summary ?? project.description}</p>
 
-        {/* Technologies */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {project.technologies.slice(0, 3).map((tech) => (
-            <span
-              key={tech}
-              className="px-2 py-1 bg-zinc-700/50 text-xs text-gray-300 rounded"
-            >
-              {tech}
-            </span>
-          ))}
-          {project.technologies.length > 3 && (
-            <span className="px-2 py-1 bg-zinc-700/30 text-xs text-gray-400 rounded">
-              +{project.technologies.length - 3}
-            </span>
-          )}
+        {primaryOutcome && (
+          <div className="mt-5 border-l-2 border-teal-300/35 pl-3">
+            <p className="font-mono text-lg font-semibold text-teal-100">{primaryOutcome.value}</p>
+            <p className="mt-1 text-xs text-slate-500">{primaryOutcome.label}</p>
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          {project.technologies.slice(0, 3).map((tech) => <span key={tech} className="chip">{tech}</span>)}
         </div>
 
-        {/* Metadata */}
-        <div className="flex items-center gap-2 mb-4 text-xs flex-wrap">
-          {project.categories.map((cat) => (
-            <span key={cat} className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded capitalize">
-              {cat}
-            </span>
-          ))}
-          {project.completedDate && (
-            <span className="text-gray-400">{project.completedDate}</span>
-          )}
-        </div>
-
-        {/* Links */}
-        <div className="flex gap-3">
-          {project.githubUrl && (
-            <a
-              href={project.githubUrl === 'RESTRICTED' ? '#' : project.githubUrl}
-              target={project.githubUrl === 'RESTRICTED' ? undefined : "_blank"}
-              rel={project.githubUrl === 'RESTRICTED' ? undefined : "noopener noreferrer"}
-              onClick={(e) => handleLinkClick(e, project.githubUrl, 'code')}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-zinc-700 hover:bg-zinc-600 rounded-lg transition-colors text-sm"
-            >
-              <Github className="w-4 h-4" />
-              {project.githubUrl === 'RESTRICTED' ? 'Code 🔒' : 'Code'}
-            </a>
-          )}
-          {project.liveUrl && (
-            <a
-              href={project.liveUrl === 'RESTRICTED' ? '#' : project.liveUrl}
-              target={project.liveUrl === 'RESTRICTED' ? undefined : "_blank"}
-              rel={project.liveUrl === 'RESTRICTED' ? undefined : "noopener noreferrer"}
-              onClick={(e) => handleLinkClick(e, project.liveUrl, 'live')}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors text-sm"
-            >
-              <ExternalLink className="w-4 h-4" />
-              {project.liveUrl === 'RESTRICTED' ? 'Live 🔒' : 'Live'}
-            </a>
-          )}
-          {project.publicationUrl && (
-            <a
-              href={project.publicationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition-colors text-sm"
-            >
-              <FileText className="w-4 h-4" />
-              IEEE
-            </a>
+        <div className="mt-auto pt-6">
+          {project.caseStudy?.confidentiality ? (
+            <p className="flex items-center gap-2 text-xs text-slate-500">
+              <LockKeyhole className="h-4 w-4" aria-hidden="true" />
+              Internal enterprise project · case study available
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-4 text-sm">
+              {publicCode && (
+                <a href={publicCode} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-slate-400 hover:text-white">
+                  <Github className="h-4 w-4" aria-hidden="true" /> Code
+                </a>
+              )}
+              {publicLive && (
+                <a href={publicLive} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-slate-400 hover:text-white">
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Live
+                </a>
+              )}
+              {project.publicationUrl && (
+                <a href={project.publicationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 text-teal-200 hover:text-teal-100">
+                  <FileText className="h-4 w-4" aria-hidden="true" /> Publication
+                </a>
+              )}
+            </div>
           )}
         </div>
       </div>
-    </motion.article>
+    </>
   );
 }
