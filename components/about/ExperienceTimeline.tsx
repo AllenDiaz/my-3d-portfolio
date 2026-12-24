@@ -25,7 +25,7 @@ const ExperienceTimeline = () => {
       title: 'Full Stack Developer / AI Engineer',
       company: 'Safeway Albertsons Philtech',
       location: 'Philippines',
-      period: 'June 2025 - Present',
+      period: 'June 2025 - April 2026',
       type: 'Full-time',
       description: 'Working with the AI Team INCITE (Innovation & Continuous Improvement Team). Architected the Full Stack AI Document Analyzer & Reviewer for Philtech Finance end-to-end.',
       achievements: [

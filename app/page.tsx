@@ -1,132 +1,89 @@
-'use client';
-
+import Link from 'next/link';
+import { ArrowRight, Bot, Braces, CloudCog } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import Footer from '@/components/Footer';
 import FeaturedProjects from '@/components/home/FeaturedProjects';
-import Link from 'next/link';
-import { ArrowRight, Code2, User, FolderOpen } from 'lucide-react';
-import { motion } from 'framer-motion';
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
-import SceneLoader from '@/components/ui/SceneLoader';
+import ContactSection from '@/components/home/ContactSection';
+import HomeOfficePreview from '@/components/3d/HomeOfficePreview';
 
-// Dynamic import of 3D components with no SSR
-const Scene3D = dynamic(() => import('@/components/3d/Scene3D'), { ssr: false });
-const MainScene = dynamic(() => import('@/components/3d/MainScene'), { ssr: false });
+const proof = [
+  { value: '10,000+', label: 'invoices / month', project: 'DORA', href: '/projects/dora-invoice-processor' },
+  { value: '95%+', label: 'extraction accuracy', project: 'DORA', href: '/projects/dora-invoice-processor' },
+  { value: '2,200+', label: 'stores supported', project: 'CCAI Voicebot', href: '/projects/albertsons-ccai-voicebot' },
+  { value: 'IEEE 2024', label: 'published research', project: 'PhiRecord', href: '/projects/phirecord-healthcare-system' },
+];
+
+const capabilities = [
+  { icon: Bot, title: 'Agentic AI', text: 'Tool-calling, RAG, multi-agent workflows, guardrails, and evaluation loops.' },
+  { icon: Braces, title: 'Product engineering', text: 'React, Next.js, FastAPI, typed APIs, data models, and thoughtful interfaces.' },
+  { icon: CloudCog, title: 'Production delivery', text: 'GCP, Docker, Kubernetes, CI/CD, observability, and zero-downtime migrations.' },
+];
 
 export default function Home() {
-  const features = [
-    {
-      icon: FolderOpen,
-      title: '3D Portfolio',
-      description: 'Explore my projects in an interactive 3D office environment',
-      href: '/3d-office',
-      gradient: 'from-blue-500 to-cyan-500',
-    },
-    {
-      icon: User,
-      title: 'About Me',
-      description: 'Learn about my skills, experience, and professional journey',
-      href: '/about',
-      gradient: 'from-purple-500 to-pink-500',
-    },
-    {
-      icon: Code2,
-      title: 'Projects',
-      description: 'View my latest work and technical achievements',
-      href: '/projects',
-      gradient: 'from-green-500 to-emerald-500',
-    },
-  ];
-
   return (
-    <main className="relative bg-black dark:bg-black min-h-screen transition-colors">
-      {/* Navigation */}
+    <main className="min-h-screen bg-[#070b12]">
       <Navbar />
 
-      {/* Hero Section with 3D Background */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-        {/* 3D Office Background */}
+      <section className="relative overflow-hidden border-b border-white/10">
         <div className="absolute inset-0 z-0">
-          <Suspense fallback={<SceneLoader />}>
-            <Scene3D>
-              <MainScene />
-            </Scene3D>
-          </Suspense>
+          <HomeOfficePreview />
         </div>
+        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#070b12] via-[#070b12]/95 to-[#070b12]/25 lg:via-[#070b12]/80" />
+        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#070b12] via-transparent to-[#070b12]/35" />
+        <Hero />
+      </section>
 
-        {/* Overlay gradient for better text readability - pointer-events-none allows 3D interaction */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 dark:from-black/70 dark:via-black/50 dark:to-black/90 z-10 pointer-events-none transition-colors" />
-
-        {/* Hero Content - pointer-events-none on container, interactive elements have pointer-events-auto */}
-        <div className="relative z-20 w-full pointer-events-none">
-          <Hero />
+      <section aria-label="Selected project outcomes" className="border-b border-white/10 bg-[#090e17]">
+        <div className="site-container grid grid-cols-2 lg:grid-cols-4">
+          {proof.map((item) => (
+            <Link
+              key={`${item.value}-${item.label}`}
+              href={item.href}
+              className="group border-b border-r border-white/10 px-3 py-7 last:border-r-0 sm:px-6 lg:border-b-0"
+            >
+              <p className="font-mono text-2xl font-semibold tracking-tight text-white transition-colors group-hover:text-teal-200 sm:text-3xl">
+                {item.value}
+              </p>
+              <p className="mt-2 text-sm text-slate-400">{item.label}</p>
+              <span className="mt-2 block font-mono text-[11px] uppercase tracking-wider text-slate-600">{item.project}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* Featured Work Section */}
       <FeaturedProjects />
 
-      {/* Quick Links Section */}
-      <section className="relative py-20 px-8 bg-gradient-to-b from-black via-gray-900 to-black dark:from-black dark:via-gray-900 dark:to-black transition-colors">
-        <div className="container mx-auto max-w-7xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-4xl lg:text-5xl font-bold text-white mb-4">
-              Explore My <span className="bg-gradient-to-r from-blue-400 to-purple-600 bg-clip-text text-transparent">Portfolio</span>
-            </h2>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-              Discover my work, skills, and professional experience through interactive sections
+      <section className="border-t border-white/10 py-20 sm:py-24">
+        <div className="site-container grid gap-12 lg:grid-cols-[0.85fr_1.15fr]">
+          <div>
+            <p className="eyebrow">How I work</p>
+            <h2 className="section-heading mt-4">From model behavior to production product.</h2>
+            <p className="mt-5 max-w-lg leading-7 text-slate-400">
+              I work across the boundaries where AI products often succeed or fail: retrieval
+              quality, workflow design, interface clarity, backend reliability, and deployment.
             </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {features.map((feature, index) => (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-              >
-                <Link href={feature.href}>
-                  <div className="group relative h-full bg-white/5 dark:bg-white/5 backdrop-blur-md border border-white/10 dark:border-white/10 rounded-2xl p-8 hover:bg-white/10 dark:hover:bg-white/10 transition-all hover:scale-105 hover:border-white/20 cursor-pointer">
-                    {/* Icon */}
-                    <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${feature.gradient} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}>
-                      <feature.icon className="w-8 h-8 text-white" />
-                    </div>
-
-                    {/* Content */}
-                    <h3 className="text-2xl font-bold text-white mb-3">
-                      {feature.title}
-                    </h3>
-                    <p className="text-gray-400 mb-6">
-                      {feature.description}
-                    </p>
-
-                    {/* Link */}
-                    <div className="flex items-center gap-2 text-blue-400 font-semibold group-hover:gap-3 transition-all">
-                      <span>Explore</span>
-                      <ArrowRight className="w-5 h-5" />
-                    </div>
-
-                    {/* Gradient overlay on hover */}
-                    <div className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${feature.gradient} opacity-0 group-hover:opacity-5 transition-opacity`} />
-                  </div>
-                </Link>
-              </motion.div>
+            <Link href="/about" className="button-ghost mt-6 text-teal-200">
+              More about my experience
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {capabilities.map((capability, index) => (
+              <article key={capability.title} className="surface-card p-6">
+                <div className="flex items-center justify-between">
+                  <capability.icon className="h-6 w-6 text-teal-300" aria-hidden="true" />
+                  <span className="font-mono text-xs text-slate-600">0{index + 1}</span>
+                </div>
+                <h3 className="mt-8 text-lg font-semibold text-white">{capability.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-slate-400">{capability.text}</p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
+      <ContactSection />
       <Footer />
     </main>
   );

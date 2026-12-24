@@ -1,20 +1,14 @@
-'use client';
-
 import Navbar from '@/components/Navbar';
 import AboutMe from '@/components/AboutMe';
 import Footer from '@/components/Footer';
 
 export default function AboutPage() {
   return (
-    <main className="relative bg-black dark:bg-black min-h-screen transition-colors">
-      {/* Navigation */}
+    <main className="min-h-screen bg-[#070b12]">
       <Navbar />
-
-      {/* About Me Section with proper spacing for navbar */}
       <div className="pt-20">
         <AboutMe />
       </div>
-
       <Footer />
     </main>
   );

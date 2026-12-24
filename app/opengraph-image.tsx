@@ -5,7 +5,7 @@ import { ImageResponse } from 'next/og';
  * Design echoes the site's "late-night dev studio" art direction:
  * deep indigo base, teal code accents, warm amber lamp glow.
  */
-export const alt = 'Allen Diaz — Full-Stack & AI Engineer who builds with agentic AI';
+export const alt = 'Allen Diaz — AI and full-stack engineering case studies';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -71,7 +71,7 @@ export default function OpenGraphImage() {
               letterSpacing: 2,
             }}
           >
-            PORTFOLIO · INTERACTIVE 3D OFFICE
+            AI ENGINEERING · FULL-STACK PRODUCT DELIVERY
           </div>
         </div>
 
@@ -96,10 +96,10 @@ export default function OpenGraphImage() {
               fontWeight: 400,
             }}
           >
-            Full-Stack &amp; AI Engineer · builds with agentic AI
+            Production AI systems, agentic workflows &amp; modern web apps
           </div>
           <div style={{ display: 'flex', gap: 14, marginTop: 14 }}>
-            {['Claude Code', 'LLM Agents', 'RAG', 'MCP', 'Next.js', 'Python'].map(
+            {['LLM Systems', 'AI Agents', 'RAG', 'Next.js', 'Python', 'TypeScript'].map(
               (tech) => (
                 <div
                   key={tech}
@@ -143,7 +143,7 @@ export default function OpenGraphImage() {
             </div>
           </div>
           <div style={{ display: 'flex', color: '#fbbf24', fontSize: 24 }}>
-            Explore the 3D office →
+            Explore selected case studies →
           </div>
         </div>
       </div>

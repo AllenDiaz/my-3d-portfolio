@@ -2,45 +2,39 @@
 @import "react-photo-view/dist/react-photo-view.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --card-bg: #f9fafb;
-  --border-color: rgba(0, 0, 0, 0.1);
-  --text-primary: #171717;
-  --text-secondary: #6b7280;
-  --nav-bg: rgba(255, 255, 255, 0.8);
-}
-
-.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card-bg: rgba(255, 255, 255, 0.05);
-  --border-color: rgba(255, 255, 255, 0.1);
-  --text-primary: #ededed;
-  --text-secondary: #9ca3af;
-  --nav-bg: rgba(0, 0, 0, 0.8);
+  --background: #070b12;
+  --foreground: #edf2f7;
+  --surface: #0d141f;
+  --surface-raised: #111b29;
+  --surface-soft: rgba(17, 27, 41, 0.72);
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text-primary: #edf2f7;
+  --text-secondary: #a4b0bf;
+  --text-muted: #748196;
+  --accent: #4fd1b5;
+  --accent-strong: #22b895;
+  --accent-contrast: #04120f;
+  --highlight: #f2b56b;
+  --nav-bg: rgba(7, 11, 18, 0.86);
 }
 
 html {
-  /* Smooth in-page anchor navigation (e.g. /about#contact); the
-     prefers-reduced-motion block below reverts this to auto. */
   scroll-behavior: smooth;
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Branded text selection */
 ::selection {
-  background: rgba(96, 165, 250, 0.35);
+  background: rgba(79, 209, 181, 0.28);
   color: #ffffff;
 }
 
-/* Slim scrollbar that matches the dark theme */
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
@@ -67,61 +61,130 @@ body {
   background-clip: content-box;
 }
 
-/* Utility classes for theme-aware styling */
-.bg-theme {
-  background-color: var(--background);
+.site-container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
 }
 
-.text-theme-primary {
+.eyebrow {
+  color: var(--accent);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.display-heading {
+  color: var(--text-primary);
+  font-size: clamp(2.75rem, 6vw, 5.75rem);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.section-heading {
+  color: var(--text-primary);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.surface-card {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+}
+
+.button-primary,
+.button-secondary,
+.button-ghost {
+  align-items: center;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  gap: 0.625rem;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.75rem 1.125rem;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.button-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.button-primary:hover {
+  background: #72dfc5;
+  transform: translateY(-1px);
+}
+
+.button-secondary {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid var(--border-strong);
   color: var(--text-primary);
 }
 
-.text-theme-secondary {
+.button-secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(79, 209, 181, 0.42);
+}
+
+.button-ghost {
   color: var(--text-secondary);
 }
 
-.border-theme {
-  border-color: var(--border-color);
+.button-ghost:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
 }
 
-.card-theme {
-  background-color: var(--card-bg);
-  border-color: var(--border-color);
+.chip {
+  align-items: center;
+  background: rgba(148, 163, 184, 0.07);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0.5rem 0.75rem;
 }
 
-.nav-theme {
-  background-color: var(--nav-bg);
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
-/* Scanline animation for system notification */
 @keyframes scan {
-  0% {
-    transform: translateY(-100%);
-  }
-  100% {
-    transform: translateY(100%);
-  }
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
 }
 
 .animate-scan {
   animation: scan 8s linear infinite;
 }
 
-/* Visible keyboard-focus indicator across all interactive elements */
-:focus-visible {
-  outline: 2px solid #60a5fa;
-  outline-offset: 2px;
-  border-radius: 2px;
+@media (min-width: 640px) {
+  .site-container {
+    padding-inline: 2rem;
+  }
 }
 
-/* Honor reduced-motion preference globally for CSS-driven animation/transitions */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

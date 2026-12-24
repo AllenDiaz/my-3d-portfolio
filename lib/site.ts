@@ -14,7 +14,7 @@ export const SITE = {
   shortName: 'Allen Diaz',
   title: 'Allen Diaz — Full-Stack & AI Engineer',
   description:
-    'Interactive 3D portfolio of Allen Diaz, a full-stack & AI engineer who builds with agentic AI — LLM tool-calling, RAG, MCP, and eval loops — on top of production web apps. Explore projects, skills, and experience.',
+    'AI and full-stack engineering portfolio of Allen Diaz. Explore production LLM, RAG, MCP, and web application case studies, plus an optional interactive 3D office.',
   /** Default social share image (must exist under /public). */
   ogImage: '/images/profile-picture.jpg',
   author: 'Allen Diaz',
