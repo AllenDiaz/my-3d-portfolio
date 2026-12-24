@@ -59,8 +59,8 @@ export default function WindowRain() {
           float xInCol = fract(uv.x * COLS);
           float core = smoothstep(0.42, 0.5, xInCol) * smoothstep(0.58, 0.5, xInCol);
           // Only ~55% of columns carry a streak at a time
-          float active = step(0.45, hash(col + 13.0));
-          streaks = tail * core * active;
+          float streakActive = step(0.45, hash(col + 13.0));
+          streaks = tail * core * streakActive;
 
           // --- Layer 2: sparse static droplets, fading in/out over ~4s ---
           vec2 cell = floor(vUv * vec2(26.0, 14.0));

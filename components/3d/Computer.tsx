@@ -4,7 +4,7 @@ import { useEffect, useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Select } from '@react-three/postprocessing';
-import { Mesh, CanvasTexture, Group } from 'three';
+import { Mesh, CanvasTexture, Group, type MeshStandardMaterial } from 'three';
 import { useStore } from '@/store/useStore';
 import { QUALITY_PRESETS } from '@/lib/deviceTier';
 import { useHoverFeedback } from './useHoverFeedback';
@@ -15,7 +15,7 @@ interface ComputerProps {
   position: [number, number, number];
   projectId: string;
   rotation?: [number, number, number];
-  /** When set, clicking flies the camera to this pose before the panel opens. */
+  /** When set, clicking opens the project immediately and flies the camera to this pose. */
   focusId?: FocusId;
   /** Hero monitor: screen runs a live typing terminal (tier-gated by screenAnimationHz). */
   live?: boolean;
@@ -76,6 +76,7 @@ export default function Computer({ position, projectId, rotation = [0, 0, 0], fo
   const liveScreenRef = useRef(liveScreen);
   useEffect(() => {
     liveScreenRef.current = liveScreen;
+    return () => liveScreen?.texture.dispose();
   }, [liveScreen]);
   const repaintAccum = useRef(0);
 
@@ -162,7 +163,11 @@ export default function Computer({ position, projectId, rotation = [0, 0, 0], fo
     const texture = new CanvasTexture(canvas);
     texture.needsUpdate = true;
     return texture;
-  }, [projectId, project]);
+  }, [project]);
+
+  useEffect(() => {
+    return () => screenTexture.dispose();
+  }, [screenTexture]);
 
   // Subtle floating animation - move the whole monitor together so its parts
   // stay aligned (previously only the frame mesh moved, detaching it on hover)
@@ -174,10 +179,8 @@ export default function Computer({ position, projectId, rotation = [0, 0, 0], fo
 
     // Animate screen texture
     if (screenRef.current) {
-      const material = screenRef.current.material as any;
-      if (material.emissiveIntensity !== undefined) {
-        material.emissiveIntensity = hovered ? 0.6 + Math.sin(state.clock.elapsedTime * 3) * 0.1 : 0.3;
-      }
+      const material = screenRef.current.material as MeshStandardMaterial;
+      material.emissiveIntensity = hovered ? 0.6 + Math.sin(state.clock.elapsedTime * 3) * 0.1 : 0.3;
     }
 
     // Repaint the live terminal at the tier's Hz (not every frame)

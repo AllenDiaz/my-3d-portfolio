@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useStore } from '@/store/useStore';
 
 declare global {
@@ -15,163 +15,123 @@ interface AmbientSoundProps {
   enabled?: boolean;
 }
 
-/**
- * Procedural ambient soundscape (low sine drones + filtered noise) plus short
- * synth blips for hover/click feedback (exposed as window.playHoverSound /
- * window.playClickSound, called by useHoverFeedback). Everything routes
- * through one master gain so the store's `soundMuted` flag silences the whole
- * bus with a short ramp.
- */
 export default function AmbientSound({ enabled = true }: AmbientSoundProps) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
   const oscillatorsRef = useRef<OscillatorNode[]>([]);
   const gainNodesRef = useRef<GainNode[]>([]);
-  const [isInitialized, setIsInitialized] = useState(false);
+  const noiseSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const soundMuted = useStore((state) => state.soundMuted);
 
   useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return;
+    if (!enabled || soundMuted || typeof window === 'undefined') return;
 
-    const initAudio = () => {
-      if (audioContextRef.current) return;
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) return;
 
-      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextCtor) return;
-      audioContextRef.current = new AudioContextCtor();
-      const ctx = audioContextRef.current;
+    let ctx = audioContextRef.current;
+    if (!ctx) {
+      ctx = new AudioContextCtor();
+      audioContextRef.current = ctx;
 
-      // Master bus — the mute toggle ramps this single gain
       const masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(
-        useStore.getState().soundMuted ? 0 : 1,
-        ctx.currentTime
-      );
+      masterGain.gain.setValueAtTime(1, ctx.currentTime);
       masterGain.connect(ctx.destination);
       masterGainRef.current = masterGain;
 
-      // Create ambient drone layers
-      const frequencies = [55, 82.5, 110, 165]; // Low ambient frequencies
-
-      frequencies.forEach((freq, index) => {
-        // Oscillator
-        const oscillator = ctx.createOscillator();
+      [55, 82.5, 110, 165].forEach((frequency, index) => {
+        const oscillator = ctx!.createOscillator();
         oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(freq, ctx.currentTime);
+        oscillator.frequency.setValueAtTime(frequency, ctx!.currentTime);
 
-        // Gain node for volume control
-        const gainNode = ctx.createGain();
-        gainNode.gain.setValueAtTime(0.01 + (index * 0.005), ctx.currentTime);
+        const gainNode = ctx!.createGain();
+        gainNode.gain.setValueAtTime(0.01 + index * 0.005, ctx!.currentTime);
 
-        // LFO for subtle modulation
-        const lfo = ctx.createOscillator();
+        const lfo = ctx!.createOscillator();
         lfo.type = 'sine';
-        lfo.frequency.setValueAtTime(0.1 + (index * 0.05), ctx.currentTime);
-
-        const lfoGain = ctx.createGain();
-        lfoGain.gain.setValueAtTime(2, ctx.currentTime);
+        lfo.frequency.setValueAtTime(0.1 + index * 0.05, ctx!.currentTime);
+        const lfoGain = ctx!.createGain();
+        lfoGain.gain.setValueAtTime(2, ctx!.currentTime);
 
         lfo.connect(lfoGain);
         lfoGain.connect(oscillator.frequency);
-
-        // Connect nodes
         oscillator.connect(gainNode);
         gainNode.connect(masterGain);
-
-        // Start
         oscillator.start();
         lfo.start();
 
-        oscillatorsRef.current.push(oscillator);
-        gainNodesRef.current.push(gainNode);
+        oscillatorsRef.current.push(oscillator, lfo);
+        gainNodesRef.current.push(gainNode, lfoGain);
       });
 
-      // Add white noise for atmosphere
-      const bufferSize = 2 * ctx.sampleRate;
-      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const noiseBuffer = ctx.createBuffer(1, 2 * ctx.sampleRate, ctx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
-
-      for (let i = 0; i < bufferSize; i++) {
+      for (let i = 0; i < output.length; i++) {
         output[i] = Math.random() * 2 - 1;
       }
 
       const whiteNoise = ctx.createBufferSource();
       whiteNoise.buffer = noiseBuffer;
       whiteNoise.loop = true;
-
-      // Filter for the noise
       const noiseFilter = ctx.createBiquadFilter();
       noiseFilter.type = 'lowpass';
       noiseFilter.frequency.setValueAtTime(100, ctx.currentTime);
-
       const noiseGain = ctx.createGain();
       noiseGain.gain.setValueAtTime(0.005, ctx.currentTime);
 
       whiteNoise.connect(noiseFilter);
       noiseFilter.connect(noiseGain);
       noiseGain.connect(masterGain);
-
       whiteNoise.start();
-
+      noiseSourceRef.current = whiteNoise;
       gainNodesRef.current.push(noiseGain);
+    }
 
-      setIsInitialized(true);
+    const resumeAudio = () => {
+      if (ctx?.state === 'suspended') void ctx.resume().catch(() => {});
     };
-
-    // Initialize on user interaction (required by browsers)
-    const handleInteraction = () => {
-      initAudio();
-      window.removeEventListener('click', handleInteraction);
-      window.removeEventListener('keydown', handleInteraction);
-    };
-
-    window.addEventListener('click', handleInteraction);
-    window.addEventListener('keydown', handleInteraction);
+    resumeAudio();
+    window.addEventListener('pointerdown', resumeAudio, { once: true });
+    window.addEventListener('keydown', resumeAudio, { once: true });
 
     return () => {
-      // Cleanup
-      oscillatorsRef.current.forEach(osc => {
-        try {
-          osc.stop();
-          osc.disconnect();
-        } catch {
-          // Ignore errors on cleanup
-        }
-      });
-
-      gainNodesRef.current.forEach(gain => {
-        try {
-          gain.disconnect();
-        } catch {
-          // Ignore errors on cleanup
-        }
-      });
-
-      if (audioContextRef.current) {
-        audioContextRef.current.close();
-      }
-
-      window.removeEventListener('click', handleInteraction);
-      window.removeEventListener('keydown', handleInteraction);
+      window.removeEventListener('pointerdown', resumeAudio);
+      window.removeEventListener('keydown', resumeAudio);
     };
-  }, [enabled]);
+  }, [enabled, soundMuted]);
 
-  // Mute/unmute the whole bus with a short ramp (no hard pop)
   useEffect(() => {
     const ctx = audioContextRef.current;
     const masterGain = masterGainRef.current;
     if (!ctx || !masterGain) return;
     masterGain.gain.setTargetAtTime(soundMuted ? 0 : 1, ctx.currentTime, 0.08);
-  }, [soundMuted, isInitialized]);
+  }, [soundMuted]);
 
-  // Expose the interaction blips globally (consumed by useHoverFeedback)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    return () => {
+      oscillatorsRef.current.forEach((oscillator) => {
+        oscillator.stop();
+        oscillator.disconnect();
+      });
+      noiseSourceRef.current?.stop();
+      noiseSourceRef.current?.disconnect();
+      gainNodesRef.current.forEach((gain) => gain.disconnect());
+      masterGainRef.current?.disconnect();
+      if (audioContextRef.current) void audioContextRef.current.close().catch(() => {});
 
+      oscillatorsRef.current = [];
+      gainNodesRef.current = [];
+      noiseSourceRef.current = null;
+      masterGainRef.current = null;
+      audioContextRef.current = null;
+    };
+  }, [enabled]);
+
+  useEffect(() => {
     const playBlip = (
       startFreq: number,
       endFreq: number | null,
-      gain: number,
+      volume: number,
       duration: number
     ) => {
       const ctx = audioContextRef.current;
@@ -180,23 +140,20 @@ export default function AmbientSound({ enabled = true }: AmbientSoundProps) {
 
       const oscillator = ctx.createOscillator();
       const gainNode = ctx.createGain();
-
       oscillator.type = 'sine';
       oscillator.frequency.setValueAtTime(startFreq, ctx.currentTime);
       if (endFreq !== null) {
-        oscillator.frequency.exponentialRampToValueAtTime(
-          endFreq,
-          ctx.currentTime + duration
-        );
+        oscillator.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
       }
-
-      gainNode.gain.setValueAtTime(gain, ctx.currentTime);
+      gainNode.gain.setValueAtTime(volume, ctx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-
       oscillator.connect(gainNode);
       gainNode.connect(masterGain);
-
-      oscillator.start(ctx.currentTime);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gainNode.disconnect();
+      };
+      oscillator.start();
       oscillator.stop(ctx.currentTime + duration);
     };
 
@@ -207,7 +164,7 @@ export default function AmbientSound({ enabled = true }: AmbientSoundProps) {
       delete window.playClickSound;
       delete window.playHoverSound;
     };
-  }, [isInitialized]);
+  }, []);
 
-  return null; // This component doesn't render anything
+  return null;
 }
