@@ -1,7 +1,11 @@
 # 3D Office — Design & Layout Overhaul: Technical Design Document
 
-**Author:** Tech Lead / Senior 3D Dev · **Status:** Design (no code) · **Target:** 60 fps @ 1080p, mid-range laptop GPU
+**Author:** Tech Lead / Senior 3D Dev · **Status:** Core spatial overhaul and recruiter-first revision implemented · **Performance target:** 60 fps @ 1080p, mid-range laptop GPU (requires browser validation)
 
+> **Implementation update.** The focused workstation, L-desk, unified monitors, camera retarget, lighting palette, monitor bezels, instanced keyboard, rug, and baseboards are in place. The recruiter-first revision adds a poster-first homepage preview while preserving the full office at `/3d-office`. The front binary wall has been removed; the left wall renders on medium/high and the right wall and hologram only on high. The cinematic intro is shorter and has no cumulative breathing drift. A three-stop tour, first-entry chooser, keyboard-friendly directory, muted-by-default audio, and immediate content opening now prioritize portfolio content over scene discovery. High/medium/low tiers render 5/3/2 robots, with 24 particles and static robots on low. Further visual or FPS claims require browser measurement.
+>
+> **Historical proposals.** Values and recommendations below describe the original design process. Where they differ from current source, the implementation and update above are authoritative. New post-processing, external models, and additional decorative props are outside the current scope.
+>
 > **Framing note.** The recent perf/SEO pass and visual-polish Part A already landed several wins this document would otherwise propose: ACES tone mapping, tier-gated soft + contact shadows, fog, DoF/chromatic-aberration tuning, `meshPhysicalMaterial` on the monitor chrome, a shared material library, and the `QUALITY_PRESETS` tiering. Where that's the case I mark it **[done — refine]** and propose the *next* increment rather than repeating it. The single biggest untouched lever is **spatial layout** — that's where this overhaul should start.
 >
 > **Committed art direction:** *Late-night dev studio.* Cool indigo ambient base, one warm amber key (desk lamp pool + faux-window spill), teal/green neon bleed from the BinaryWalls. Every lighting and material decision below serves that one story.

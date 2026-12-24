@@ -34,7 +34,7 @@ A personal 3D portfolio. The centerpiece is an interactive 3D office rendered en
 **Art direction: "late-night dev studio"** — cool indigo ambient base, a warm amber desk-lamp key, teal/green neon spill from the BinaryWalls. Keep lighting/material changes consistent with this.
 
 ### Routes (`app/`)
-- `/` — landing page; 3D office as a background behind a 2D hero/links overlay.
+- `/` — recruiter-first landing page with featured case studies and a poster-first cinematic office preview.
 - `/3d-office` — the full interactive 3D experience plus all overlay modals.
 - `/about` — composed from `components/about/*` (experience timeline, skills, education).
 - `/projects` and `/projects/[slug]` — 2D project listing and detail pages.
@@ -49,7 +49,7 @@ Scene3D.tsx          Canvas + ACES tone mapping (onCreated) + tier-driven dpr + 
        ├─ SceneSetup.tsx        lights, fog, OrbitControls, CinematicCamera, SoftShadows,
        │                        RectAreaLight window, desk-lamp spotlight, exposure-on-lightsOn
        ├─ OfficeRoom.tsx        room, L-desk, furniture, MeshReflectorMaterial floor, ContactShadows
-       ├─ BinaryWall.tsx (×3)   custom-shader walls (depth fade + scanline)
+       ├─ BinaryWall.tsx (×1–2) custom-shader walls (left on medium/high, right on high)
        ├─ Computer.tsx (×3)     clickable monitors — triple array on the desk, hero centered
        ├─ DeskItem.tsx (×N)     clickable desk objects (keyboard is instanced; coffee, badge, phone, …)
        ├─ DeskTablet.tsx        opens the All Projects modal
@@ -72,12 +72,14 @@ A typical "object → UI" feature touches three places:
 2. A `show*Modal` boolean + setter in `store/useStore.ts`.
 3. A modal in `components/ui/` mounted in the page that consumes the flag.
 
+Object content opens immediately; `requestCameraFocus` runs its camera flight behind the UI. The tour owns the camera and swallows object clicks while active. `components/office/OfficeDirectory.tsx` exposes the same store actions through keyboard-friendly DOM controls and doubles as the non-WebGL content path.
+
 Reusable UI primitives (use these, don't re-roll):
-- **`components/ui/ModalShell.tsx`** — modal scaffold (backdrop, Escape-to-close, `role="dialog"`, focus ring). New modals build on it (e.g. `ContactModal`).
+- **`components/ui/ModalShell.tsx`** — modal scaffold with a labelled dialog, backdrop, Escape-to-close, initial focus, Tab/Shift+Tab trap, focus restoration, scroll lock, and reduced-motion transitions. New modals build on it (e.g. `ContactModal`).
 - **`components/ui/SceneLoader.tsx`** — branded loading screen driven by drei `useProgress`; used as the Suspense/dynamic fallback.
 - **`components/3d/useHoverFeedback.ts`** — unified hover state + pointer cursor for clickable 3D objects. Interactive objects are also wrapped in `<Select enabled={hovered}>` so the tier-gated `<Outline>` highlights them.
 
-Project data lives in `data/projects.ts` (`Project` interface + `projectsData`). The store derives `featuredProjects()`, category filters, search, and id lookup. `MainScene` shows the first three featured projects on the monitors. Add/edit portfolio content here.
+Project data lives in `data/projects.ts` (`Project` interface + `projectsData`). The store derives `showcaseProjects()` for the three homepage/office highlights, plus featured projects, category filters, search, and id lookup. Structured `caseStudy` content powers the project detail routes. Add/edit portfolio content here.
 
 ### Shared modules (`lib/`)
 - `lib/deviceTier.ts` — device detection + `QUALITY_PRESETS` (see above).
@@ -85,7 +87,7 @@ Project data lives in `data/projects.ts` (`Project` interface + `projectsData`).
 - `lib/site.ts` — centralized site/SEO config + `SITE_URL` (from `NEXT_PUBLIC_SITE_URL`, falls back to localhost).
 
 ### Theming
-`next-themes` via `components/providers/ThemeProvider.tsx`, defaulting to dark (`storageKey="portfolio-theme"`, system disabled). The `lightsOn` store flag is separate — it controls in-scene light intensity *and* tone-mapping exposure (toggled by the desk lamp), not the site theme. `prefers-reduced-motion` is respected (cinematic intro + global CSS).
+The site intentionally uses one dark theme; `app/layout.tsx` does not mount `ThemeProvider`. The `lightsOn` store flag controls in-scene light intensity and tone-mapping exposure (toggled by the desk lamp). `prefers-reduced-motion` is respected by the cinematic intro, modal transitions, homepage preview, and global CSS.
 
 ## Environment
 Set `NEXT_PUBLIC_SITE_URL` to the production origin so canonical URLs, Open Graph, sitemap, and robots resolve correctly (falls back to `http://localhost:3000` in dev).
