@@ -11,6 +11,7 @@ import { useStore, isAnyOverlayOpen, REST_CAMERA_POSITION, REST_CAMERA_TARGET } 
 import { QUALITY_PRESETS } from '@/lib/deviceTier';
 import { CAMERA_POSES, TOUR_STOPS, type CameraPose } from './cameraPoses';
 import CinematicCamera from './CinematicCamera';
+import PreviewCamera from './PreviewCamera';
 
 const REST_POSE: CameraPose = {
   position: REST_CAMERA_POSITION,
@@ -28,10 +29,11 @@ const ATTRACT_IDLE_MS = 45000;
 
 interface SceneSetupProps {
   enableCinematicIntro?: boolean;
+  mode?: 'preview' | 'interactive';
 }
 
-export default function SceneSetup({ enableCinematicIntro = true }: SceneSetupProps) {
-  const { camera, gl } = useThree();
+export default function SceneSetup({ enableCinematicIntro = true, mode = 'interactive' }: SceneSetupProps) {
+  const { camera } = useThree();
   const lightsOn = useStore((state) => state.lightsOn);
   const qualityTier = useStore((state) => state.qualityTier);
   const preset = QUALITY_PRESETS[qualityTier];
@@ -166,7 +168,6 @@ export default function SceneSetup({ enableCinematicIntro = true }: SceneSetupPr
         state.setFocusActive(true);
       }
       flyTo(CAMERA_POSES[focusRequest.id], {
-        onArrive: focusRequest.onArrive,
         relaxMinDistance: true,
       });
     } else if (state.focusActive) {
@@ -199,16 +200,16 @@ export default function SceneSetup({ enableCinematicIntro = true }: SceneSetupPr
   // Mood: redistribute rather than just dim when the lights go off — night
   // mode keeps a slightly higher exposure because the remaining light sources
   // (lamp ember, neon, city spill) are meant to read as the hero look.
-  useEffect(() => {
-    gl.toneMappingExposure = lightsOn ? 1.35 : 0.9;
-  }, [gl, lightsOn]);
+  useFrame(({ gl: renderer }) => {
+    renderer.toneMappingExposure = lightsOn ? 1.35 : 0.9;
+  });
 
   useEffect(() => {
     // Set initial camera position if not using cinematic intro
-    if (!enableCinematicIntro) {
+    if (mode === 'interactive' && !enableCinematicIntro) {
       camera.position.set(...REST_CAMERA_POSITION);
     }
-  }, [camera, enableCinematicIntro]);
+  }, [camera, enableCinematicIntro, mode]);
 
   // Pose-authoring aid (?debug=camera): log the current camera position and
   // orbit target while navigating, throttled to ~2Hz. Mirrors ?debug=robots.
@@ -316,27 +317,28 @@ export default function SceneSetup({ enableCinematicIntro = true }: SceneSetupPr
           Color matches the canvas background (#0a0a0a) for a seamless fade. */}
       <fogExp2 attach="fog" args={['#0a0a0a', 0.03]} />
 
-      {/* Camera */}
-      {enableCinematicIntro ? (
-        <CinematicCamera />
-      ) : null}
-
-      {/* Camera Controls */}
-      <OrbitControls
-        ref={controlsRef}
-        makeDefault
-        enablePan={true}
-        enableZoom={true}
-        enableRotate={true}
-        minDistance={2}
-        maxDistance={15}
-        minPolarAngle={0}
-        maxPolarAngle={Math.PI / 2}
-        target={[0, 1.05, -1.9]}
-        dampingFactor={0.05}
-        rotateSpeed={0.5}
-        zoomSpeed={0.8}
-      />
+      {mode === 'preview' ? (
+        <PreviewCamera />
+      ) : (
+        <>
+          {enableCinematicIntro && <CinematicCamera />}
+          <OrbitControls
+            ref={controlsRef}
+            makeDefault
+            enablePan={true}
+            enableZoom={true}
+            enableRotate={true}
+            minDistance={2}
+            maxDistance={15}
+            minPolarAngle={0}
+            maxPolarAngle={Math.PI / 2}
+            target={[0, 1.05, -1.9]}
+            dampingFactor={0.05}
+            rotateSpeed={0.5}
+            zoomSpeed={0.8}
+          />
+        </>
+      )}
 
       {/* Lighting - "late-night dev studio": cool indigo base, warm amber key,
           teal neon spill from the binary walls */}

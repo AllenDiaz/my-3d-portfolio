@@ -7,20 +7,14 @@ import { useStore } from '@/store/useStore';
 import { QUALITY_PRESETS } from '@/lib/deviceTier';
 
 export interface RobotFleetProps {
-  /** Defaults to all ROBOT_CONFIGS. */
   configs?: readonly RobotConfig[];
+  count?: number;
 }
 
-/**
- * Renders the ambient service robots, tier-gating both count and motion: the
- * fleet is sliced to `preset.robotCount`, and on high/medium each robot
- * patrols/serves while on low (`robotBehavior === false`) they stay static
- * props at their home positions.
- */
-export default function RobotFleet({ configs = ROBOT_CONFIGS }: RobotFleetProps) {
+export default function RobotFleet({ configs = ROBOT_CONFIGS, count }: RobotFleetProps) {
   const qualityTier = useStore((s) => s.qualityTier);
   const preset = QUALITY_PRESETS[qualityTier];
-  const visible = configs.slice(0, preset.robotCount);
+  const visible = configs.slice(0, Math.min(count ?? preset.robotCount, preset.robotCount));
 
   return (
     <group>

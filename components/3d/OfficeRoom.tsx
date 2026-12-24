@@ -22,7 +22,7 @@ export default function OfficeRoom() {
   const floorRef = useRef<Mesh>(null);
   const chairGroupRef = useRef<Group>(null);
   const chairSpinningRef = useRef(false);
-  const plantRef = useRef<Mesh>(null);
+  const plantRef = useRef<Group>(null);
   const [chairHovered, setChairHovered] = useState(false);
   const setShowChairNotification = useStore((state) => state.setShowChairNotification);
   const requestCameraFocus = useStore((state) => state.requestCameraFocus);
@@ -66,10 +66,10 @@ export default function OfficeRoom() {
       <mesh
         ref={floorRef}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0, 0]}
+        position={[0, 0, -0.5]}
         receiveShadow
       >
-        <planeGeometry args={[20, 20]} />
+        <planeGeometry args={[20, 11]} />
         {preset.reflectionResolution > 0 ? (
           <MeshReflectorMaterial
             blur={[300, 90]}
@@ -89,6 +89,20 @@ export default function OfficeRoom() {
         ) : (
           <meshStandardMaterial color="#161616" roughness={0.6} metalness={0.4} />
         )}
+      </mesh>
+
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, -1.35]} receiveShadow>
+        <planeGeometry args={[5.8, 3.8]} />
+        <meshStandardMaterial color="#101b25" roughness={0.96} metalness={0.02} />
+      </mesh>
+      <mesh position={[0, 0.08, -4.92]} material={MATERIALS.darkMetal}>
+        <boxGeometry args={[20, 0.16, 0.1]} />
+      </mesh>
+      <mesh position={[-9.92, 0.08, -0.5]} material={MATERIALS.darkMetal}>
+        <boxGeometry args={[0.1, 0.16, 11]} />
+      </mesh>
+      <mesh position={[9.92, 0.08, -0.5]} material={MATERIALS.darkMetal}>
+        <boxGeometry args={[0.1, 0.16, 11]} />
       </mesh>
 
       {/* Contact shadows ground the desk/chair on capable tiers */}
@@ -346,13 +360,24 @@ export default function OfficeRoom() {
         </mesh>
 
         {/* Plant */}
-        <mesh ref={plantRef} position={[0, 0.85, 0]} castShadow>
-          <sphereGeometry args={[0.15, 32, 32]} />
-          <meshStandardMaterial
-            color="#2d5016"
-            roughness={0.8}
-          />
-        </mesh>
+        <group ref={plantRef} position={[0, 0.79, 0]}>
+          <mesh position={[0, 0.09, 0]} castShadow>
+            <cylinderGeometry args={[0.012, 0.018, 0.2, 12]} />
+            <meshStandardMaterial color="#29451f" roughness={0.9} />
+          </mesh>
+          {([
+            [-0.09, 0.16, 0.01, -0.45],
+            [0.09, 0.19, 0, 0.45],
+            [0, 0.25, -0.04, 0],
+            [-0.04, 0.1, 0.07, -0.2],
+            [0.05, 0.12, -0.07, 0.25],
+          ] as const).map(([x, y, z, tilt], index) => (
+            <mesh key={index} position={[x, y, z]} rotation={[0, 0, tilt]} scale={[0.65, 1.35, 0.45]} castShadow>
+              <sphereGeometry args={[0.09, 16, 12]} />
+              <meshStandardMaterial color={index % 2 ? '#376b35' : '#2d572c'} roughness={0.86} />
+            </mesh>
+          ))}
+        </group>
       </group>
 
     </group>

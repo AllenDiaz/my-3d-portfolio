@@ -26,9 +26,7 @@ export interface QualityPreset {
   reflectionResolution: number;
   /** Whether hero objects may use the costlier meshPhysicalMaterial (clearcoat). */
   physicalMaterials: boolean;
-  /** Whether service robots run the patrol/serve state machine. Cheap (CPU-only
-   *  vector math), so it stays on across tiers; draw-call cost is gated by
-   *  robotCount instead. (false = static props at home). */
+  /** Low-tier robots stay at their home positions to remove per-frame behavior work. */
   robotBehavior: boolean;
   /** Avatar motion budget: 'full' = breathing + typing-hand, 'breath' = breathing only, 'none' = static. */
   characterAnimation: 'full' | 'breath' | 'none';
@@ -60,7 +58,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     physicalMaterials: true,
     robotBehavior: true,
     characterAnimation: 'full',
-    robotCount: 8,
+    robotCount: 5,
     steamParticles: 6,
     lampShadow: true,
     cityParallax: true,
@@ -79,7 +77,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     physicalMaterials: true,
     robotBehavior: true,
     characterAnimation: 'breath',
-    robotCount: 8,
+    robotCount: 3,
     steamParticles: 4,
     lampShadow: false,
     cityParallax: false,
@@ -88,7 +86,7 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     screenAnimationHz: 6,
   },
   low: {
-    particleCount: 60,
+    particleCount: 24,
     postProcessing: 'off',
     dprMax: 1,
     multisampling: 0,
@@ -96,9 +94,9 @@ export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {
     contactShadowResolution: 0,
     reflectionResolution: 0,
     physicalMaterials: false,
-    robotBehavior: true,
+    robotBehavior: false,
     characterAnimation: 'none',
-    robotCount: 8,
+    robotCount: 2,
     steamParticles: 0,
     lampShadow: false,
     cityParallax: false,

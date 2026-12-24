@@ -11,7 +11,11 @@ type DepthOfFieldEffect = ComponentRef<typeof DepthOfField>;
 import { useStore } from '@/store/useStore';
 import { QUALITY_PRESETS } from '@/lib/deviceTier';
 
-export default function PostProcessing() {
+interface PostProcessingProps {
+  mode?: 'preview' | 'interactive';
+}
+
+export default function PostProcessing({ mode = 'interactive' }: PostProcessingProps) {
   const lightsOn = useStore((state) => state.lightsOn);
   const qualityTier = useStore((state) => state.qualityTier);
   const preset = QUALITY_PRESETS[qualityTier];
@@ -31,6 +35,16 @@ export default function PostProcessing() {
 
   // Low-end devices skip post-processing entirely.
   if (preset.postProcessing === 'off') return null;
+
+  if (mode === 'preview') {
+    return (
+      <EffectComposer multisampling={Math.min(preset.multisampling, 4)}>
+        <Bloom intensity={0.45} luminanceThreshold={0.28} luminanceSmoothing={0.9} mipmapBlur />
+        <N8AO aoRadius={0.45} intensity={0.8} aoSamples={3} denoiseSamples={2} denoiseRadius={6} color="black" />
+        <Vignette offset={0.35} darkness={0.45} />
+      </EffectComposer>
+    );
+  }
 
   // Reduced tier: cheaper AO and no Depth-of-Field / Chromatic Aberration.
   if (preset.postProcessing === 'reduced') {

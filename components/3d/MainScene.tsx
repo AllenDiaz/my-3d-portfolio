@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { Selection } from '@react-three/postprocessing';
 import OfficeRoom from './OfficeRoom';
 import Computer from './Computer';
 import DeskItem from './DeskItem';
@@ -16,19 +17,19 @@ import HolographicDisplay from './HolographicDisplay';
 import CityscapeBackdrop from './CityscapeBackdrop';
 import Avatar from './Avatar/Avatar';
 import NameTagBillboard from './Avatar/NameTagBillboard';
-import ThoughtBubble from './Avatar/ThoughtBubble';
 import CoffeeSteam from './Avatar/CoffeeSteam';
 import RobotFleet from './Robots/RobotFleet';
 import PatrolDebugOverlay from './Robots/PatrolDebugOverlay';
-import { Selection } from '@react-three/postprocessing';
 import { useStore } from '@/store/useStore';
 import { QUALITY_PRESETS } from '@/lib/deviceTier';
 
-export default function MainScene() {
-  const lightsOn = useStore((state) => state.lightsOn);
-  const qualityTier = useStore((state) => state.qualityTier);
+interface MainSceneProps {
+  mode?: 'preview' | 'interactive';
+}
 
-  // Device tier is detected in Scene3D and stored globally; read the preset here
+export default function MainScene({ mode = 'interactive' }: MainSceneProps) {
+  const interactive = mode === 'interactive';
+  const qualityTier = useStore((state) => state.qualityTier);
   const preset = QUALITY_PRESETS[qualityTier];
   const setShowCVModal = useStore((state) => state.setShowCVModal);
   const setShowCoffeeNotification = useStore((state) => state.setShowCoffeeNotification);
@@ -38,142 +39,55 @@ export default function MainScene() {
   const setShowContactModal = useStore((state) => state.setShowContactModal);
   const setShowWorkflowModal = useStore((state) => state.setShowWorkflowModal);
   const requestCameraFocus = useStore((state) => state.requestCameraFocus);
-  const featuredProjects = useStore((state) => state.featuredProjects);
-  
-  // Get first 3 featured projects for monitors
-  const monitorProjects = useMemo(() => {
-    return featuredProjects().slice(0, 3);
-  }, [featuredProjects]);
-  
+  const showcaseProjects = useStore((state) => state.showcaseProjects);
+
+  const monitorProjects = useMemo(() => showcaseProjects().slice(0, 3), [showcaseProjects]);
+
   return (
     <Selection>
-      {/* Ambient Sound System */}
-      <AmbientSound enabled={true} />
-      
-      {/* Scene Setup (Lights, Camera, Controls) */}
-      <SceneSetup enableCinematicIntro={true} />
+      {interactive && <AmbientSound enabled={true} />}
+      <SceneSetup enableCinematicIntro={interactive} mode={mode} />
 
-      {/* Binary Wall - Intermittent surreal effect */}
-      {/* NO BACK WALL - Creates eerie absence behind desk/chair */}
-      
-      {/* Left Wall - Flickering binary */}
-      <BinaryWall position={[-9.95, 3, 0]} rotation={[0, Math.PI / 2, 0]} width={20} height={6} />
-      
-      {/* Right Wall - Flickering binary */}
-      <BinaryWall position={[9.95, 3, 0]} rotation={[0, -Math.PI / 2, 0]} width={20} height={6} />
-      
-      {/* Front Wall - Flickering binary */}
-      <BinaryWall position={[0, 3, 10]} rotation={[0, Math.PI, 0]} width={20} height={6} />
+      {qualityTier !== 'low' && (
+        <BinaryWall position={[-9.95, 3, 0]} rotation={[0, Math.PI / 2, 0]} width={20} height={6} />
+      )}
+      {qualityTier === 'high' && (
+        <BinaryWall position={[9.95, 3, 0]} rotation={[0, -Math.PI / 2, 0]} width={20} height={6} />
+      )}
 
-      {/* Night-city skyline visible through the back-wall window */}
       <CityscapeBackdrop />
-
-      {/* Office Environment */}
       <OfficeRoom />
+      <FloatingParticles count={interactive ? preset.particleCount : Math.min(preset.particleCount, 60)} />
+      {interactive && qualityTier === 'high' && <HolographicDisplay position={[3.4, 1.5, -4.6]} />}
 
-      {/* Atmospheric Particles - count scales with device tier */}
-      <FloatingParticles count={preset.particleCount} />
-
-      {/* Holographic Display */}
-      {/* Moved off-centre so it doesn't float inside the window opening */}
-      <HolographicDisplay position={[3.4, 1.5, -4.6]} />
-
-      {/* Interactive Computers/Monitors - unified triple array on the desk plane,
-          hero project centred, flanking monitors angled inward toward the viewer */}
-      {monitorProjects.length >= 1 && (
+      {monitorProjects[0] && (
         <Computer position={[0, 0.8, -2.0]} projectId={monitorProjects[0].id} focusId="monitor-center" live />
       )}
-      {monitorProjects.length >= 2 && (
+      {monitorProjects[1] && (
         <Computer position={[-0.8, 0.8, -1.92]} rotation={[0, 0.18, 0]} projectId={monitorProjects[1].id} focusId="monitor-left" />
       )}
-      {monitorProjects.length >= 3 && (
+      {monitorProjects[2] && (
         <Computer position={[0.8, 0.8, -1.92]} rotation={[0, -0.18, 0]} projectId={monitorProjects[2].id} focusId="monitor-right" />
       )}
 
-      {/* Desk Items */}
-      <DeskItem 
-        position={[-0.8, 0.82, -1.5]} 
-        itemType="keyboard"
-        label="Skills & Technologies"
-        onClick={() => requestCameraFocus('keyboard', () => setShowSkillsModal(true))}
-      />
-      
-      <DeskItem
-        position={[-0.3, 0.82, -1.5]}
-        itemType="mouse"
-        label="How I build with agents"
-        onClick={() => requestCameraFocus('mouse', () => setShowWorkflowModal(true))}
-      />
-      
-      {/* Interactive Desk Tablet - Navigate to Projects Page */}
+      <DeskItem position={[-0.8, 0.82, -1.5]} itemType="keyboard" label="Skills & Technologies" onClick={() => requestCameraFocus('keyboard', () => setShowSkillsModal(true))} />
+      <DeskItem position={[-0.3, 0.82, -1.5]} itemType="mouse" label="How I build with agents" onClick={() => requestCameraFocus('mouse', () => setShowWorkflowModal(true))} />
       <DeskTablet position={[0.3, 0.82, -1.25]} />
-      
-      <DeskItem 
-        position={[0.9, 0.82, -1.3]} 
-        itemType="notebook"
-        label="Resume & Bio"
-        onClick={() => requestCameraFocus('notebook', () => setShowCVModal(true))}
-      />
-      
-      <DeskItem
-        position={[1.1, 0.82, -1.8]}
-        itemType="coffee"
-        label="Coffee break!"
-        onClick={() => requestCameraFocus('coffee', () => setShowCoffeeNotification(true))}
-      />
-
-      {/* Rising steam above the coffee mug — tier-gated by steamParticles */}
+      <DeskItem position={[0.9, 0.82, -1.3]} itemType="notebook" label="Resume & Bio" onClick={() => requestCameraFocus('notebook', () => setShowCVModal(true))} />
+      <DeskItem position={[1.1, 0.82, -1.8]} itemType="coffee" label="Coffee break!" onClick={() => requestCameraFocus('coffee', () => setShowCoffeeNotification(true))} />
       <CoffeeSteam position={[1.1, 0.95, -1.8]} count={preset.steamParticles} enabled={preset.steamParticles > 0} />
-      
-      <DeskItem
-        position={[-1.1, 0.82, -1.7]}
-        itemType="phone"
-        label="Contact Me"
-        onClick={() => requestCameraFocus('phone', () => setShowContactModal(true))}
-      />
-      
-      <DeskItem 
-        position={[1.3, 0.82, -1.7]} 
-        itemType="badge"
-        label="Work Experience"
-        onClick={() => requestCameraFocus('badge', () => setShowExperienceModal(true))}
-      />
-      
-      <DeskItem
-        position={[-1.3, 0.82, -1.3]}
-        itemType="certificate"
-        label="Certifications"
-        onClick={() => requestCameraFocus('certificate', () => setShowCertificateModal(true))}
-      />
-
-      {/* Clickable desk lamp — the room's light switch (toggles lightsOn +
-          tone-mapping exposure). Rear-left corner of the desk top, head angled
-          toward the desk centre. */}
+      <DeskItem position={[-1.1, 0.82, -1.7]} itemType="phone" label="Contact Me" onClick={() => requestCameraFocus('phone', () => setShowContactModal(true))} />
+      <DeskItem position={[1.3, 0.82, -1.7]} itemType="badge" label="Work Experience" onClick={() => requestCameraFocus('badge', () => setShowExperienceModal(true))} />
+      <DeskItem position={[-1.3, 0.82, -1.3]} itemType="certificate" label="Certifications" onClick={() => requestCameraFocus('certificate', () => setShowCertificateModal(true))} />
       <DeskLamp position={[-1.35, 0.8, -2.15]} />
 
-      {/* Procedural avatar of the owner — standing beside the chair, in clear
-          view of the camera's resting position ([0, 1.45, 3.6] looking -z) and
-          turned to face the camera/open floor (rotationY = π) so we see his face
-          and the agents approach him from the front to be tuned up. */}
       <Avatar pose="standing" position={[-1.9, 0, -0.6]} rotationY={Math.PI} />
+      {interactive && <NameTagBillboard position={[0, 2.2, -2.4]} />}
 
-      {/* Allen's thought bubble — above and beside his head (head ≈ [-1.9, 1.8, -0.6]) */}
-      <ThoughtBubble position={[-1.45, 2.8, -0.55]} />
-
-      {/* Holographic ID badge floating above the desk */}
-      <NameTagBillboard position={[0, 2.2, -2.4]} />
-
-      {/* Ambient service robots */}
-      <RobotFleet />
-
-      {/* Dev-only patrol-path overlay (renders only with ?debug=robots) */}
-      <PatrolDebugOverlay />
-
-      {/* Non-interactive desk decor (sticky notes, USB hub) */}
+      <RobotFleet count={interactive ? undefined : 2} />
+      {interactive && <PatrolDebugOverlay />}
       <DeskClutter />
-
-      {/* Post-Processing Effects */}
-      <PostProcessing />
+      <PostProcessing mode={mode} />
     </Selection>
   );
 }
