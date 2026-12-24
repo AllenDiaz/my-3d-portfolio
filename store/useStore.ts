@@ -13,13 +13,11 @@ export type { Project };
 export const REST_CAMERA_POSITION: [number, number, number] = [0, 1.45, 3.6];
 export const REST_CAMERA_TARGET: [number, number, number] = [0, 1.05, -1.9];
 
-// A click-to-focus flight request. SceneSetup flies the camera to the pose for
-// `id` and fires `onArrive` (typically the object's modal opener) just before
-// the camera settles. Setting focusRequest back to null while focusActive asks
-// for the return flight to the pre-focus view.
+// A click-to-focus flight request. The target UI opens immediately in
+// `requestCameraFocus`; SceneSetup runs the camera flight behind it. Setting
+// focusRequest back to null while focusActive returns to the pre-focus view.
 export interface FocusRequest {
   id: FocusId;
-  onArrive?: () => void;
   token: number;
 }
 
@@ -37,6 +35,8 @@ interface StoreState {
   // timeline and snap to the resting shot.
   introPlaying: boolean;
   setIntroPlaying: (playing: boolean) => void;
+  introSkipped: boolean;
+  skipIntro: () => void;
 
   // Bumping this token asks SceneSetup to glide the camera back to the
   // default framing (wired to the desk mouse and the overlay reset button).
@@ -139,6 +139,7 @@ interface StoreState {
   
   // Project getters and filters
   featuredProjects: () => Project[];
+  showcaseProjects: () => Project[];
   getProjectsByCategory: (category: 'web' | 'mobile' | 'ai' | 'fullstack' | 'data' | 'other') => Project[];
   searchProjects: (query: string) => Project[];
   getProjectById: (id: string) => Project | undefined;
@@ -153,6 +154,8 @@ export const useStore = create<StoreState>((set, get) => ({
   
   introPlaying: false,
   setIntroPlaying: (playing) => set({ introPlaying: playing }),
+  introSkipped: false,
+  skipIntro: () => set({ introSkipped: true, introPlaying: false }),
 
   cameraResetToken: 0,
   requestCameraReset: () => set({ cameraResetToken: get().cameraResetToken + 1 }),
@@ -161,15 +164,13 @@ export const useStore = create<StoreState>((set, get) => ({
   focusActive: false,
   setFocusActive: (active) => set({ focusActive: active }),
   requestCameraFocus: (id, onArrive) => {
-    // The tour owns the camera; swallow object clicks entirely while it runs.
     if (get().tourActive) return;
-    // The intro timeline owns the camera; open the target UI without a flight.
-    if (get().introPlaying) {
-      onArrive?.();
-      return;
-    }
+
+    onArrive?.();
+    if (get().introPlaying) return;
+
     const prev = get().focusRequest;
-    set({ focusRequest: { id, onArrive, token: (prev?.token ?? 0) + 1 } });
+    set({ focusRequest: { id, token: (prev?.token ?? 0) + 1 } });
   },
   clearCameraFocus: () => {
     if (!get().focusRequest && !get().focusActive) return;
@@ -192,7 +193,7 @@ export const useStore = create<StoreState>((set, get) => ({
   lightsOn: true,
   setLightsOn: (lightsOn) => set({ lightsOn }),
 
-  soundMuted: false,
+  soundMuted: true,
   setSoundMuted: (muted) => set({ soundMuted: muted }),
 
   // Default to 'high' for SSR; overwritten on mount via detectDeviceTier()
@@ -258,6 +259,12 @@ export const useStore = create<StoreState>((set, get) => ({
   featuredProjects: () => {
     const state = get();
     return state.allProjects.filter(project => project.featured);
+  },
+
+  showcaseProjects: () => {
+    return get().allProjects
+      .filter((project) => project.showcaseRank !== undefined)
+      .sort((a, b) => (a.showcaseRank ?? Infinity) - (b.showcaseRank ?? Infinity));
   },
   
   // Get projects by category

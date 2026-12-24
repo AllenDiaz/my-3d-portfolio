@@ -1,8 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, HelpCircle, Play, RotateCcw, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { HelpCircle, Play, RotateCcw, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from '@/components/Navbar';
 import ProjectPanel from '@/components/ui/ProjectPanel';
@@ -20,50 +21,13 @@ import WorkflowModal from '@/components/ui/WorkflowModal';
 import RobotModal from '@/components/ui/RobotModal';
 import TourOverlay from '@/components/ui/TourOverlay';
 import SceneLoader from '@/components/ui/SceneLoader';
+import OfficeDirectory, { OfficeEntryChooser } from '@/components/office/OfficeDirectory';
 import { useStore, isAnyOverlayOpen } from '@/store/useStore';
 
-// Dynamically import 3D components to avoid SSR issues
-const Scene3D = dynamic(() => import('@/components/3d/Scene3D'), {
+const InteractiveOfficeScene = dynamic(() => import('@/components/3d/InteractiveOfficeScene'), {
   ssr: false,
   loading: () => <SceneLoader />,
 });
-
-const MainScene = dynamic(() => import('@/components/3d/MainScene'), {
-  ssr: false,
-});
-
-// Every clickable object in the scene and what it opens — keep in sync with
-// the interactive components mounted in MainScene.tsx.
-const GUIDE_ITEMS = [
-  { icon: '💻', object: 'Monitors', action: 'Featured projects' },
-  { icon: '📱', object: 'Tablet', action: 'Browse all projects' },
-  { icon: '⌨️', object: 'Keyboard', action: 'Skills & technologies' },
-  { icon: '🖱️', object: 'Mouse', action: 'How I build with agents' },
-  { icon: '📓', object: 'Notebook', action: 'Resume & bio' },
-  { icon: '🪪', object: 'ID card', action: 'Work experience' },
-  { icon: '🏆', object: 'Certificate', action: 'Certifications' },
-  { icon: '📞', object: 'Phone', action: 'Contact me' },
-  { icon: '💡', object: 'Desk lamp', action: 'Toggle the room lights' },
-  { icon: '🧍', object: 'Allen', action: 'About me' },
-  { icon: '🤖', object: 'Robots', action: 'Meet the AI agents' },
-  { icon: '☕', object: 'Coffee', action: 'A note for you' },
-  { icon: '🪑', object: 'Chair', action: 'A little surprise' },
-] as const;
-
-function GuideList() {
-  return (
-    <ul className="space-y-1.5 text-xs font-mono text-gray-400">
-      {GUIDE_ITEMS.map((item) => (
-        <li key={item.object} className="flex items-baseline gap-2">
-          <span aria-hidden="true">{item.icon}</span>
-          <span className="text-gray-300">{item.object}</span>
-          <span className="text-gray-500">→</span>
-          <span>{item.action}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export default function ThreeDOfficePage() {
   const showChairNotification = useStore((state) => state.showChairNotification);
@@ -95,7 +59,7 @@ export default function ThreeDOfficePage() {
   const soundMuted = useStore((state) => state.soundMuted);
   const setSoundMuted = useStore((state) => state.setSoundMuted);
   const introPlaying = useStore((state) => state.introPlaying);
-  const setIntroPlaying = useStore((state) => state.setIntroPlaying);
+  const skipIntro = useStore((state) => state.skipIntro);
   const requestCameraReset = useStore((state) => state.requestCameraReset);
   const clearCameraFocus = useStore((state) => state.clearCameraFocus);
   const anyOverlayOpen = useStore(isAnyOverlayOpen);
@@ -103,8 +67,39 @@ export default function ThreeDOfficePage() {
   const startTour = useStore((state) => state.startTour);
   const stopTour = useStore((state) => state.stopTour);
 
-  const [legendOpen, setLegendOpen] = useState(true);
-  const [mobileGuideOpen, setMobileGuideOpen] = useState(false);
+  const [entryComplete, setEntryComplete] = useState(false);
+  const [directoryOpen, setDirectoryOpen] = useState(false);
+
+  const finishEntry = () => {
+    setEntryComplete(true);
+    skipIntro();
+  };
+
+  const openDirectory = () => {
+    setEntryComplete(true);
+    skipIntro();
+    setDirectoryOpen(true);
+  };
+
+  const officeFallback = (
+    <div className="flex h-full items-center justify-center bg-[#080c12] p-6 text-center text-white">
+      <div className="max-w-md rounded-2xl border border-white/10 bg-white/[0.03] p-8">
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-teal-300">3D view unavailable</p>
+        <h2 className="mt-3 text-2xl font-semibold">Explore the portfolio without WebGL</h2>
+        <p className="mt-3 text-sm leading-6 text-slate-400">
+          The office directory provides keyboard-friendly access to projects, experience, skills, and contact details.
+        </p>
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+          <button type="button" onClick={openDirectory} className="button-primary">
+            Open office directory
+          </button>
+          <Link href="/projects" className="button-secondary">
+            Browse case studies
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 
   // When the last overlay closes (X, backdrop, Escape, or a notification
   // auto-dismissing), glide the camera back out of its click-to-focus pose.
@@ -151,40 +146,7 @@ export default function ThreeDOfficePage() {
       {/* 3D Office Experience */}
       <div className="relative w-full h-screen bg-black dark:bg-black overflow-hidden transition-colors">
         {/* 3D Scene Background */}
-        <Scene3D>
-          <MainScene />
-        </Scene3D>
-
-        {/* Object Interaction Guidelines - collapsible */}
-        <div className="absolute top-24 right-4 sm:right-6 z-10 hidden md:block pointer-events-auto">
-          <div className="bg-black/40 backdrop-blur-sm border border-gray-700/50 rounded-lg text-white max-w-xs overflow-hidden">
-            <button
-              onClick={() => setLegendOpen((v) => !v)}
-              aria-expanded={legendOpen}
-              className="flex w-full items-center justify-between gap-4 px-3 sm:px-4 py-2.5 text-left transition-colors hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 cursor-pointer"
-            >
-              <span className="text-sm font-semibold font-mono text-gray-300">Interaction Guide</span>
-              {legendOpen ? (
-                <ChevronUp className="h-4 w-4 text-gray-400" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-gray-400" />
-              )}
-            </button>
-            <AnimatePresence initial={false}>
-              {legendOpen && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.25, ease: 'easeInOut' }}
-                  className="px-3 sm:px-4 pb-3"
-                >
-                  <GuideList />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
+        <InteractiveOfficeScene fallback={officeFallback} onError={openDirectory} />
 
         {/* Mobile Instructions - Shown only on small screens */}
         <div className="absolute top-24 left-4 right-4 z-10 pointer-events-none md:hidden">
@@ -213,7 +175,7 @@ export default function ThreeDOfficePage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
               transition={{ duration: 0.3, delay: 0.6 }}
-              onClick={() => setIntroPlaying(false)}
+              onClick={() => skipIntro()}
               className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-4 py-2 bg-black/70 hover:bg-black/90 backdrop-blur-sm border border-gray-600 rounded-full text-sm font-mono text-gray-300 hover:text-white transition-colors pointer-events-auto cursor-pointer"
             >
               <SkipForward className="w-4 h-4" />
@@ -222,40 +184,16 @@ export default function ThreeDOfficePage() {
           )}
         </AnimatePresence>
 
-        {/* Mobile interaction guide sheet */}
-        <AnimatePresence>
-          {mobileGuideOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 16 }}
-              transition={{ duration: 0.25 }}
-              className="absolute bottom-24 left-4 right-4 z-30 md:hidden pointer-events-auto"
-            >
-              <div className="bg-black/85 backdrop-blur-md border border-gray-700/50 rounded-xl p-4 text-white max-h-[50vh] overflow-y-auto">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm font-semibold font-mono text-gray-300">Interaction Guide</span>
-                  <button
-                    onClick={() => setMobileGuideOpen(false)}
-                    aria-label="Close interaction guide"
-                    className="p-1 text-gray-400 hover:text-white transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <GuideList />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Scene controls (bottom-right) */}
         <div className="absolute bottom-8 right-4 sm:right-6 z-30 flex flex-col gap-2 pointer-events-auto">
           <button
-            onClick={() => setMobileGuideOpen((v) => !v)}
-            aria-label="Toggle interaction guide"
-            title="Interaction guide"
-            className="p-2.5 bg-black/60 hover:bg-black/80 backdrop-blur-sm border border-gray-700/50 rounded-lg text-gray-300 hover:text-white transition-colors cursor-pointer md:hidden"
+            onClick={() => {
+              skipIntro();
+              setDirectoryOpen(true);
+            }}
+            aria-label="Open office directory"
+            title="Office directory"
+            className="p-2.5 bg-black/60 hover:bg-black/80 backdrop-blur-sm border border-gray-700/50 rounded-lg text-gray-300 hover:text-white transition-colors cursor-pointer"
           >
             <HelpCircle className="w-5 h-5" />
           </button>
@@ -297,6 +235,20 @@ export default function ThreeDOfficePage() {
           </div>
         </div>
       </div>
+
+      <OfficeEntryChooser
+        isOpen={!entryComplete}
+        onExplore={finishEntry}
+        onTour={() => {
+          finishEntry();
+          startTour();
+        }}
+        onDirectory={() => {
+          finishEntry();
+          setDirectoryOpen(true);
+        }}
+      />
+      <OfficeDirectory isOpen={directoryOpen} onClose={() => setDirectoryOpen(false)} />
 
       {/* System Notification for Chair */}
       <SystemNotification
